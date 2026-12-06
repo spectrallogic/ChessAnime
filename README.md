@@ -1,8 +1,10 @@
 # ChessAnime
 
+**[Play now](https://spectrallogic.github.io/ChessAnime/)**
+
 A browser chess game with anime pixel-art pieces, parallax arenas, capture fights, comic cutscenes, and music that follows the board. No install. No account.
 
-Play it at [spectrallogic.github.io/ChessAnime](https://spectrallogic.github.io/ChessAnime/) once Pages is pointed at the GitHub Actions workflow. It sits next to the rest of the owner's games on [spectrallogic.github.io](https://spectrallogic.github.io/).
+It sits next to the rest of the owner's games on [spectrallogic.github.io](https://spectrallogic.github.io/).
 
 The stack matches [League of Peas](https://github.com/spectrallogic/LeagueOfPeas) and [MiniBackrooms](https://github.com/spectrallogic/MiniBackrooms): TypeScript, Vite, tests with `tsx`, and a GitHub Actions deploy to Pages. Online games use PeerJS WebRTC with a public MQTT relay when the phones cannot open a direct path. There is no game server.
 
