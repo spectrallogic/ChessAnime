@@ -1,4 +1,6 @@
 import { execSync } from 'node:child_process';
+import { cpSync, createReadStream, existsSync, statSync } from 'node:fs';
+import { join, normalize, extname } from 'node:path';
 import { defineConfig, type Plugin } from 'vite';
 
 function buildId(): string {
@@ -53,6 +55,34 @@ self.addEventListener('fetch',(event)=>{
   };
 }
 
+function artPackPlugin(): Plugin {
+  const root = join(process.cwd(), 'assets', 'gen');
+  const types: Record<string, string> = {
+    '.json': 'application/json',
+    '.png': 'image/png',
+    '.webp': 'image/webp',
+    '.jpg': 'image/jpeg',
+    '.jpeg': 'image/jpeg',
+  };
+  return {
+    name: 'art-pack',
+    configureServer(server) {
+      server.middlewares.use('/assets/gen', (req, res, next) => {
+        if (!existsSync(root)) return next();
+        const rel = decodeURIComponent((req.url ?? '/').split('?')[0] ?? '/');
+        const file = normalize(join(root, rel));
+        if (!file.startsWith(root) || !existsSync(file) || !statSync(file).isFile()) return next();
+        res.setHeader('Content-Type', types[extname(file)] ?? 'application/octet-stream');
+        createReadStream(file).pipe(res);
+      });
+    },
+    closeBundle() {
+      if (!existsSync(root)) return;
+      cpSync(root, join(process.cwd(), 'dist', 'assets', 'gen'), { recursive: true });
+    },
+  };
+}
+
 export default defineConfig(() => {
   const build = buildId();
   return {
@@ -60,7 +90,7 @@ export default defineConfig(() => {
     define: {
       __CA_BUILD__: JSON.stringify(build),
     },
-    plugins: [versionPlugin(build)],
+    plugins: [versionPlugin(build), artPackPlugin()],
     build: {
       target: 'es2022',
       sourcemap: false,
