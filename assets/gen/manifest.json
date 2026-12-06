@@ -1,0 +1,1140 @@
+{
+  "version": 2,
+  "generated": "2026-12-06",
+  "basePath": "assets/gen/",
+  "notes": "All paths relative to assets/gen/. Pixel art: render with imageSmoothingEnabled=false and integer scaling. Character sheets are horizontal strips of 128x128 frames, facing right (flip horizontally for left-facing). FX use straight alpha and look best with globalCompositeOperation \"lighter\". Backgrounds are 480x270 (16:9) with 270x480 portrait crops; upscale with nearest-neighbor.",
+  "characters": [
+    {
+      "id": "aiko",
+      "name": "Aiko",
+      "title": "Lantern Page",
+      "piece": "P",
+      "pieceType": "P",
+      "side": "w",
+      "faction": "dawn",
+      "facing": "right",
+      "anchor": "bottom-center (feet 2px above frame bottom)",
+      "sheets": {
+        "idle": {
+          "path": "characters/wP/idle.png",
+          "frameW": 128,
+          "frameH": 128,
+          "frames": 4,
+          "fps": 6,
+          "loop": true
+        },
+        "run": {
+          "path": "characters/wP/run.png",
+          "frameW": 128,
+          "frameH": 128,
+          "frames": 6,
+          "fps": 12,
+          "loop": true
+        },
+        "attack": {
+          "path": "characters/wP/attack.png",
+          "frameW": 128,
+          "frameH": 128,
+          "frames": 6,
+          "fps": 12,
+          "loop": false
+        },
+        "hit": {
+          "path": "characters/wP/hit.png",
+          "frameW": 128,
+          "frameH": 128,
+          "frames": 3,
+          "fps": 10,
+          "loop": false
+        },
+        "knockback": {
+          "path": "characters/wP/knockback.png",
+          "frameW": 128,
+          "frameH": 128,
+          "frames": 4,
+          "fps": 10,
+          "loop": false
+        },
+        "victory": {
+          "path": "characters/wP/victory.png",
+          "frameW": 128,
+          "frameH": 128,
+          "frames": 4,
+          "fps": 8,
+          "loop": true
+        },
+        "emote": {
+          "path": "characters/wP/emote.png",
+          "frameW": 128,
+          "frameH": 128,
+          "frames": 4,
+          "fps": 8,
+          "loop": true
+        }
+      }
+    },
+    {
+      "id": "ren",
+      "name": "Ren",
+      "title": "Fox Cavalier",
+      "piece": "N",
+      "pieceType": "N",
+      "side": "w",
+      "faction": "dawn",
+      "facing": "right",
+      "anchor": "bottom-center (feet 2px above frame bottom)",
+      "sheets": {
+        "idle": {
+          "path": "characters/wN/idle.png",
+          "frameW": 128,
+          "frameH": 128,
+          "frames": 4,
+          "fps": 6,
+          "loop": true
+        },
+        "run": {
+          "path": "characters/wN/run.png",
+          "frameW": 128,
+          "frameH": 128,
+          "frames": 6,
+          "fps": 12,
+          "loop": true
+        },
+        "attack": {
+          "path": "characters/wN/attack.png",
+          "frameW": 128,
+          "frameH": 128,
+          "frames": 6,
+          "fps": 12,
+          "loop": false
+        },
+        "hit": {
+          "path": "characters/wN/hit.png",
+          "frameW": 128,
+          "frameH": 128,
+          "frames": 3,
+          "fps": 10,
+          "loop": false
+        },
+        "knockback": {
+          "path": "characters/wN/knockback.png",
+          "frameW": 128,
+          "frameH": 128,
+          "frames": 4,
+          "fps": 10,
+          "loop": false
+        },
+        "victory": {
+          "path": "characters/wN/victory.png",
+          "frameW": 128,
+          "frameH": 128,
+          "frames": 4,
+          "fps": 8,
+          "loop": true
+        },
+        "emote": {
+          "path": "characters/wN/emote.png",
+          "frameW": 128,
+          "frameH": 128,
+          "frames": 4,
+          "fps": 8,
+          "loop": true
+        }
+      }
+    },
+    {
+      "id": "hana",
+      "name": "Hana",
+      "title": "Shrine Archer",
+      "piece": "B",
+      "pieceType": "B",
+      "side": "w",
+      "faction": "dawn",
+      "facing": "right",
+      "anchor": "bottom-center (feet 2px above frame bottom)",
+      "sheets": {
+        "idle": {
+          "path": "characters/wB/idle.png",
+          "frameW": 128,
+          "frameH": 128,
+          "frames": 4,
+          "fps": 6,
+          "loop": true
+        },
+        "run": {
+          "path": "characters/wB/run.png",
+          "frameW": 128,
+          "frameH": 128,
+          "frames": 6,
+          "fps": 12,
+          "loop": true
+        },
+        "attack": {
+          "path": "characters/wB/attack.png",
+          "frameW": 128,
+          "frameH": 128,
+          "frames": 6,
+          "fps": 12,
+          "loop": false
+        },
+        "hit": {
+          "path": "characters/wB/hit.png",
+          "frameW": 128,
+          "frameH": 128,
+          "frames": 3,
+          "fps": 10,
+          "loop": false
+        },
+        "knockback": {
+          "path": "characters/wB/knockback.png",
+          "frameW": 128,
+          "frameH": 128,
+          "frames": 4,
+          "fps": 10,
+          "loop": false
+        },
+        "victory": {
+          "path": "characters/wB/victory.png",
+          "frameW": 128,
+          "frameH": 128,
+          "frames": 4,
+          "fps": 8,
+          "loop": true
+        },
+        "emote": {
+          "path": "characters/wB/emote.png",
+          "frameW": 128,
+          "frameH": 128,
+          "frames": 4,
+          "fps": 8,
+          "loop": true
+        }
+      }
+    },
+    {
+      "id": "tetsu",
+      "name": "Tetsu",
+      "title": "Gate Captain",
+      "piece": "R",
+      "pieceType": "R",
+      "side": "w",
+      "faction": "dawn",
+      "facing": "right",
+      "anchor": "bottom-center (feet 2px above frame bottom)",
+      "sheets": {
+        "idle": {
+          "path": "characters/wR/idle.png",
+          "frameW": 128,
+          "frameH": 128,
+          "frames": 4,
+          "fps": 6,
+          "loop": true
+        },
+        "run": {
+          "path": "characters/wR/run.png",
+          "frameW": 128,
+          "frameH": 128,
+          "frames": 6,
+          "fps": 12,
+          "loop": true
+        },
+        "attack": {
+          "path": "characters/wR/attack.png",
+          "frameW": 128,
+          "frameH": 128,
+          "frames": 6,
+          "fps": 12,
+          "loop": false
+        },
+        "hit": {
+          "path": "characters/wR/hit.png",
+          "frameW": 128,
+          "frameH": 128,
+          "frames": 3,
+          "fps": 10,
+          "loop": false
+        },
+        "knockback": {
+          "path": "characters/wR/knockback.png",
+          "frameW": 128,
+          "frameH": 128,
+          "frames": 4,
+          "fps": 10,
+          "loop": false
+        },
+        "victory": {
+          "path": "characters/wR/victory.png",
+          "frameW": 128,
+          "frameH": 128,
+          "frames": 4,
+          "fps": 8,
+          "loop": true
+        },
+        "emote": {
+          "path": "characters/wR/emote.png",
+          "frameW": 128,
+          "frameH": 128,
+          "frames": 4,
+          "fps": 8,
+          "loop": true
+        }
+      }
+    },
+    {
+      "id": "seraphine",
+      "name": "Seraphine",
+      "title": "Ribbon Saint",
+      "piece": "Q",
+      "pieceType": "Q",
+      "side": "w",
+      "faction": "dawn",
+      "facing": "right",
+      "anchor": "bottom-center (feet 2px above frame bottom)",
+      "sheets": {
+        "idle": {
+          "path": "characters/wQ/idle.png",
+          "frameW": 128,
+          "frameH": 128,
+          "frames": 4,
+          "fps": 6,
+          "loop": true
+        },
+        "run": {
+          "path": "characters/wQ/run.png",
+          "frameW": 128,
+          "frameH": 128,
+          "frames": 6,
+          "fps": 12,
+          "loop": true
+        },
+        "attack": {
+          "path": "characters/wQ/attack.png",
+          "frameW": 128,
+          "frameH": 128,
+          "frames": 6,
+          "fps": 12,
+          "loop": false
+        },
+        "hit": {
+          "path": "characters/wQ/hit.png",
+          "frameW": 128,
+          "frameH": 128,
+          "frames": 3,
+          "fps": 10,
+          "loop": false
+        },
+        "knockback": {
+          "path": "characters/wQ/knockback.png",
+          "frameW": 128,
+          "frameH": 128,
+          "frames": 4,
+          "fps": 10,
+          "loop": false
+        },
+        "victory": {
+          "path": "characters/wQ/victory.png",
+          "frameW": 128,
+          "frameH": 128,
+          "frames": 4,
+          "fps": 8,
+          "loop": true
+        },
+        "emote": {
+          "path": "characters/wQ/emote.png",
+          "frameW": 128,
+          "frameH": 128,
+          "frames": 4,
+          "fps": 8,
+          "loop": true
+        }
+      }
+    },
+    {
+      "id": "sora",
+      "name": "Sora",
+      "title": "Dawn Sovereign",
+      "piece": "K",
+      "pieceType": "K",
+      "side": "w",
+      "faction": "dawn",
+      "facing": "right",
+      "anchor": "bottom-center (feet 2px above frame bottom)",
+      "sheets": {
+        "idle": {
+          "path": "characters/wK/idle.png",
+          "frameW": 128,
+          "frameH": 128,
+          "frames": 4,
+          "fps": 6,
+          "loop": true
+        },
+        "run": {
+          "path": "characters/wK/run.png",
+          "frameW": 128,
+          "frameH": 128,
+          "frames": 6,
+          "fps": 12,
+          "loop": true
+        },
+        "attack": {
+          "path": "characters/wK/attack.png",
+          "frameW": 128,
+          "frameH": 128,
+          "frames": 6,
+          "fps": 12,
+          "loop": false
+        },
+        "hit": {
+          "path": "characters/wK/hit.png",
+          "frameW": 128,
+          "frameH": 128,
+          "frames": 3,
+          "fps": 10,
+          "loop": false
+        },
+        "knockback": {
+          "path": "characters/wK/knockback.png",
+          "frameW": 128,
+          "frameH": 128,
+          "frames": 4,
+          "fps": 10,
+          "loop": false
+        },
+        "victory": {
+          "path": "characters/wK/victory.png",
+          "frameW": 128,
+          "frameH": 128,
+          "frames": 4,
+          "fps": 8,
+          "loop": true
+        },
+        "emote": {
+          "path": "characters/wK/emote.png",
+          "frameW": 128,
+          "frameH": 128,
+          "frames": 4,
+          "fps": 8,
+          "loop": true
+        }
+      }
+    },
+    {
+      "id": "kage",
+      "name": "Kage",
+      "title": "Ink Spark",
+      "piece": "p",
+      "pieceType": "P",
+      "side": "b",
+      "faction": "night",
+      "facing": "right",
+      "anchor": "bottom-center (feet 2px above frame bottom)",
+      "sheets": {
+        "idle": {
+          "path": "characters/bP/idle.png",
+          "frameW": 128,
+          "frameH": 128,
+          "frames": 4,
+          "fps": 6,
+          "loop": true
+        },
+        "run": {
+          "path": "characters/bP/run.png",
+          "frameW": 128,
+          "frameH": 128,
+          "frames": 6,
+          "fps": 12,
+          "loop": true
+        },
+        "attack": {
+          "path": "characters/bP/attack.png",
+          "frameW": 128,
+          "frameH": 128,
+          "frames": 6,
+          "fps": 12,
+          "loop": false
+        },
+        "hit": {
+          "path": "characters/bP/hit.png",
+          "frameW": 128,
+          "frameH": 128,
+          "frames": 3,
+          "fps": 10,
+          "loop": false
+        },
+        "knockback": {
+          "path": "characters/bP/knockback.png",
+          "frameW": 128,
+          "frameH": 128,
+          "frames": 4,
+          "fps": 10,
+          "loop": false
+        },
+        "victory": {
+          "path": "characters/bP/victory.png",
+          "frameW": 128,
+          "frameH": 128,
+          "frames": 4,
+          "fps": 8,
+          "loop": true
+        },
+        "emote": {
+          "path": "characters/bP/emote.png",
+          "frameW": 128,
+          "frameH": 128,
+          "frames": 4,
+          "fps": 8,
+          "loop": true
+        }
+      }
+    },
+    {
+      "id": "vesper",
+      "name": "Vesper",
+      "title": "Dusk Duelist",
+      "piece": "n",
+      "pieceType": "N",
+      "side": "b",
+      "faction": "night",
+      "facing": "right",
+      "anchor": "bottom-center (feet 2px above frame bottom)",
+      "sheets": {
+        "idle": {
+          "path": "characters/bN/idle.png",
+          "frameW": 128,
+          "frameH": 128,
+          "frames": 4,
+          "fps": 6,
+          "loop": true
+        },
+        "run": {
+          "path": "characters/bN/run.png",
+          "frameW": 128,
+          "frameH": 128,
+          "frames": 6,
+          "fps": 12,
+          "loop": true
+        },
+        "attack": {
+          "path": "characters/bN/attack.png",
+          "frameW": 128,
+          "frameH": 128,
+          "frames": 6,
+          "fps": 12,
+          "loop": false
+        },
+        "hit": {
+          "path": "characters/bN/hit.png",
+          "frameW": 128,
+          "frameH": 128,
+          "frames": 3,
+          "fps": 10,
+          "loop": false
+        },
+        "knockback": {
+          "path": "characters/bN/knockback.png",
+          "frameW": 128,
+          "frameH": 128,
+          "frames": 4,
+          "fps": 10,
+          "loop": false
+        },
+        "victory": {
+          "path": "characters/bN/victory.png",
+          "frameW": 128,
+          "frameH": 128,
+          "frames": 4,
+          "fps": 8,
+          "loop": true
+        },
+        "emote": {
+          "path": "characters/bN/emote.png",
+          "frameW": 128,
+          "frameH": 128,
+          "frames": 4,
+          "fps": 8,
+          "loop": true
+        }
+      }
+    },
+    {
+      "id": "nyx",
+      "name": "Nyx",
+      "title": "Star Oracle",
+      "piece": "b",
+      "pieceType": "B",
+      "side": "b",
+      "faction": "night",
+      "facing": "right",
+      "anchor": "bottom-center (feet 2px above frame bottom)",
+      "sheets": {
+        "idle": {
+          "path": "characters/bB/idle.png",
+          "frameW": 128,
+          "frameH": 128,
+          "frames": 4,
+          "fps": 6,
+          "loop": true
+        },
+        "run": {
+          "path": "characters/bB/run.png",
+          "frameW": 128,
+          "frameH": 128,
+          "frames": 6,
+          "fps": 12,
+          "loop": true
+        },
+        "attack": {
+          "path": "characters/bB/attack.png",
+          "frameW": 128,
+          "frameH": 128,
+          "frames": 6,
+          "fps": 12,
+          "loop": false
+        },
+        "hit": {
+          "path": "characters/bB/hit.png",
+          "frameW": 128,
+          "frameH": 128,
+          "frames": 3,
+          "fps": 10,
+          "loop": false
+        },
+        "knockback": {
+          "path": "characters/bB/knockback.png",
+          "frameW": 128,
+          "frameH": 128,
+          "frames": 4,
+          "fps": 10,
+          "loop": false
+        },
+        "victory": {
+          "path": "characters/bB/victory.png",
+          "frameW": 128,
+          "frameH": 128,
+          "frames": 4,
+          "fps": 8,
+          "loop": true
+        },
+        "emote": {
+          "path": "characters/bB/emote.png",
+          "frameW": 128,
+          "frameH": 128,
+          "frames": 4,
+          "fps": 8,
+          "loop": true
+        }
+      }
+    },
+    {
+      "id": "grimm",
+      "name": "Grimm",
+      "title": "Mantle Baron",
+      "piece": "r",
+      "pieceType": "R",
+      "side": "b",
+      "faction": "night",
+      "facing": "right",
+      "anchor": "bottom-center (feet 2px above frame bottom)",
+      "sheets": {
+        "idle": {
+          "path": "characters/bR/idle.png",
+          "frameW": 128,
+          "frameH": 128,
+          "frames": 4,
+          "fps": 6,
+          "loop": true
+        },
+        "run": {
+          "path": "characters/bR/run.png",
+          "frameW": 128,
+          "frameH": 128,
+          "frames": 6,
+          "fps": 12,
+          "loop": true
+        },
+        "attack": {
+          "path": "characters/bR/attack.png",
+          "frameW": 128,
+          "frameH": 128,
+          "frames": 6,
+          "fps": 12,
+          "loop": false
+        },
+        "hit": {
+          "path": "characters/bR/hit.png",
+          "frameW": 128,
+          "frameH": 128,
+          "frames": 3,
+          "fps": 10,
+          "loop": false
+        },
+        "knockback": {
+          "path": "characters/bR/knockback.png",
+          "frameW": 128,
+          "frameH": 128,
+          "frames": 4,
+          "fps": 10,
+          "loop": false
+        },
+        "victory": {
+          "path": "characters/bR/victory.png",
+          "frameW": 128,
+          "frameH": 128,
+          "frames": 4,
+          "fps": 8,
+          "loop": true
+        },
+        "emote": {
+          "path": "characters/bR/emote.png",
+          "frameW": 128,
+          "frameH": 128,
+          "frames": 4,
+          "fps": 8,
+          "loop": true
+        }
+      }
+    },
+    {
+      "id": "noir",
+      "name": "Noir",
+      "title": "Waltz Duchess",
+      "piece": "q",
+      "pieceType": "Q",
+      "side": "b",
+      "faction": "night",
+      "facing": "right",
+      "anchor": "bottom-center (feet 2px above frame bottom)",
+      "sheets": {
+        "idle": {
+          "path": "characters/bQ/idle.png",
+          "frameW": 128,
+          "frameH": 128,
+          "frames": 4,
+          "fps": 6,
+          "loop": true
+        },
+        "run": {
+          "path": "characters/bQ/run.png",
+          "frameW": 128,
+          "frameH": 128,
+          "frames": 6,
+          "fps": 12,
+          "loop": true
+        },
+        "attack": {
+          "path": "characters/bQ/attack.png",
+          "frameW": 128,
+          "frameH": 128,
+          "frames": 6,
+          "fps": 12,
+          "loop": false
+        },
+        "hit": {
+          "path": "characters/bQ/hit.png",
+          "frameW": 128,
+          "frameH": 128,
+          "frames": 3,
+          "fps": 10,
+          "loop": false
+        },
+        "knockback": {
+          "path": "characters/bQ/knockback.png",
+          "frameW": 128,
+          "frameH": 128,
+          "frames": 4,
+          "fps": 10,
+          "loop": false
+        },
+        "victory": {
+          "path": "characters/bQ/victory.png",
+          "frameW": 128,
+          "frameH": 128,
+          "frames": 4,
+          "fps": 8,
+          "loop": true
+        },
+        "emote": {
+          "path": "characters/bQ/emote.png",
+          "frameW": 128,
+          "frameH": 128,
+          "frames": 4,
+          "fps": 8,
+          "loop": true
+        }
+      }
+    },
+    {
+      "id": "lumen",
+      "name": "Lumen",
+      "title": "Candle Count",
+      "piece": "k",
+      "pieceType": "K",
+      "side": "b",
+      "faction": "night",
+      "facing": "right",
+      "anchor": "bottom-center (feet 2px above frame bottom)",
+      "sheets": {
+        "idle": {
+          "path": "characters/bK/idle.png",
+          "frameW": 128,
+          "frameH": 128,
+          "frames": 4,
+          "fps": 6,
+          "loop": true
+        },
+        "run": {
+          "path": "characters/bK/run.png",
+          "frameW": 128,
+          "frameH": 128,
+          "frames": 6,
+          "fps": 12,
+          "loop": true
+        },
+        "attack": {
+          "path": "characters/bK/attack.png",
+          "frameW": 128,
+          "frameH": 128,
+          "frames": 6,
+          "fps": 12,
+          "loop": false
+        },
+        "hit": {
+          "path": "characters/bK/hit.png",
+          "frameW": 128,
+          "frameH": 128,
+          "frames": 3,
+          "fps": 10,
+          "loop": false
+        },
+        "knockback": {
+          "path": "characters/bK/knockback.png",
+          "frameW": 128,
+          "frameH": 128,
+          "frames": 4,
+          "fps": 10,
+          "loop": false
+        },
+        "victory": {
+          "path": "characters/bK/victory.png",
+          "frameW": 128,
+          "frameH": 128,
+          "frames": 4,
+          "fps": 8,
+          "loop": true
+        },
+        "emote": {
+          "path": "characters/bK/emote.png",
+          "frameW": 128,
+          "frameH": 128,
+          "frames": 4,
+          "fps": 8,
+          "loop": true
+        }
+      }
+    }
+  ],
+  "backgrounds": [
+    {
+      "id": "castle_hall",
+      "name": "Castle Great Hall",
+      "path": "backgrounds/castle_hall.png",
+      "w": 480,
+      "h": 270,
+      "portrait": {
+        "path": "backgrounds/castle_hall_portrait.png",
+        "w": 270,
+        "h": 480
+      },
+      "comedic": false
+    },
+    {
+      "id": "cathedral",
+      "name": "Crimson Nave (Moonlit Cathedral)",
+      "path": "backgrounds/cathedral.png",
+      "w": 480,
+      "h": 270,
+      "portrait": {
+        "path": "backgrounds/cathedral_portrait.png",
+        "w": 270,
+        "h": 480
+      },
+      "comedic": false
+    },
+    {
+      "id": "rooftops",
+      "name": "Moonlit Rooftops",
+      "path": "backgrounds/rooftops.png",
+      "w": 480,
+      "h": 270,
+      "portrait": {
+        "path": "backgrounds/rooftops_portrait.png",
+        "w": 270,
+        "h": 480
+      },
+      "comedic": false
+    },
+    {
+      "id": "throne_room",
+      "name": "Throne Room",
+      "path": "backgrounds/throne_room.png",
+      "w": 480,
+      "h": 270,
+      "portrait": {
+        "path": "backgrounds/throne_room_portrait.png",
+        "w": 270,
+        "h": 480
+      },
+      "comedic": false
+    },
+    {
+      "id": "battlefield",
+      "name": "Dawn Battlefield",
+      "path": "backgrounds/battlefield.png",
+      "w": 480,
+      "h": 270,
+      "portrait": {
+        "path": "backgrounds/battlefield_portrait.png",
+        "w": 270,
+        "h": 480
+      },
+      "comedic": false
+    },
+    {
+      "id": "shrine",
+      "name": "Moonlit Shrine",
+      "path": "backgrounds/shrine.png",
+      "w": 480,
+      "h": 270,
+      "portrait": {
+        "path": "backgrounds/shrine_portrait.png",
+        "w": 270,
+        "h": 480
+      },
+      "comedic": false
+    },
+    {
+      "id": "dojo",
+      "name": "Sakura Dojo",
+      "path": "backgrounds/dojo.png",
+      "w": 480,
+      "h": 270,
+      "portrait": {
+        "path": "backgrounds/dojo_portrait.png",
+        "w": 270,
+        "h": 480
+      },
+      "comedic": false
+    },
+    {
+      "id": "abyss",
+      "name": "Starlit Abyss",
+      "path": "backgrounds/abyss.png",
+      "w": 480,
+      "h": 270,
+      "portrait": {
+        "path": "backgrounds/abyss_portrait.png",
+        "w": 270,
+        "h": 480
+      },
+      "comedic": false
+    },
+    {
+      "id": "bamboo",
+      "name": "Bamboo Rain",
+      "path": "backgrounds/bamboo.png",
+      "w": 480,
+      "h": 270,
+      "portrait": {
+        "path": "backgrounds/bamboo_portrait.png",
+        "w": 270,
+        "h": 480
+      },
+      "comedic": false
+    },
+    {
+      "id": "kitchen",
+      "name": "Castle Kitchen (comedy)",
+      "path": "backgrounds/kitchen.png",
+      "w": 480,
+      "h": 270,
+      "portrait": {
+        "path": "backgrounds/kitchen_portrait.png",
+        "w": 270,
+        "h": 480
+      },
+      "comedic": true
+    },
+    {
+      "id": "elevator",
+      "name": "Castle Elevator (comedy)",
+      "path": "backgrounds/elevator.png",
+      "w": 480,
+      "h": 270,
+      "portrait": {
+        "path": "backgrounds/elevator_portrait.png",
+        "w": 270,
+        "h": 480
+      },
+      "comedic": true
+    },
+    {
+      "id": "clock_tower",
+      "name": "Clock Tower",
+      "path": "backgrounds/clock_tower.png",
+      "w": 480,
+      "h": 270,
+      "portrait": {
+        "path": "backgrounds/clock_tower_portrait.png",
+        "w": 270,
+        "h": 480
+      },
+      "comedic": false
+    }
+  ],
+  "fx": {
+    "slash": {
+      "path": "fx/slash.png",
+      "frameW": 128,
+      "frameH": 128,
+      "frames": 6,
+      "fps": 14,
+      "loop": false,
+      "blend": "lighter"
+    },
+    "sparks": {
+      "path": "fx/sparks.png",
+      "frameW": 128,
+      "frameH": 128,
+      "frames": 6,
+      "fps": 16,
+      "loop": false,
+      "blend": "lighter"
+    },
+    "explosion": {
+      "path": "fx/explosion.png",
+      "frameW": 128,
+      "frameH": 128,
+      "frames": 6,
+      "fps": 12,
+      "loop": false,
+      "blend": "lighter"
+    },
+    "speedlines": {
+      "path": "fx/speedlines.png",
+      "frameW": 128,
+      "frameH": 128,
+      "frames": 4,
+      "fps": 16,
+      "loop": true,
+      "blend": "lighter"
+    },
+    "impact": {
+      "path": "fx/impact.png",
+      "frameW": 128,
+      "frameH": 128,
+      "frames": 4,
+      "fps": 16,
+      "loop": false,
+      "blend": "lighter"
+    }
+  },
+  "pieces": {
+    "wP": {
+      "path": "pieces/wP.png",
+      "w": 64,
+      "h": 64
+    },
+    "wN": {
+      "path": "pieces/wN.png",
+      "w": 64,
+      "h": 64
+    },
+    "wB": {
+      "path": "pieces/wB.png",
+      "w": 64,
+      "h": 64
+    },
+    "wR": {
+      "path": "pieces/wR.png",
+      "w": 64,
+      "h": 64
+    },
+    "wQ": {
+      "path": "pieces/wQ.png",
+      "w": 64,
+      "h": 64
+    },
+    "wK": {
+      "path": "pieces/wK.png",
+      "w": 64,
+      "h": 64
+    },
+    "bP": {
+      "path": "pieces/bP.png",
+      "w": 64,
+      "h": 64
+    },
+    "bN": {
+      "path": "pieces/bN.png",
+      "w": 64,
+      "h": 64
+    },
+    "bB": {
+      "path": "pieces/bB.png",
+      "w": 64,
+      "h": 64
+    },
+    "bR": {
+      "path": "pieces/bR.png",
+      "w": 64,
+      "h": 64
+    },
+    "bQ": {
+      "path": "pieces/bQ.png",
+      "w": 64,
+      "h": 64
+    },
+    "bK": {
+      "path": "pieces/bK.png",
+      "w": 64,
+      "h": 64
+    }
+  },
+  "piecesSheet": {
+    "path": "pieces/pieces_sheet.png",
+    "tileW": 64,
+    "tileH": 64,
+    "cols": 6,
+    "rows": 2,
+    "order": "row 0 = w (dawn) P N B R Q K; row 1 = b (night) P N B R Q K"
+  },
+  "board": {
+    "path": "board/board.png",
+    "w": 706,
+    "h": 740,
+    "squares": {
+      "x": 92,
+      "y": 127,
+      "size": 64
+    },
+    "note": "a8 is top-left (white at bottom); light squares where (row+col) even",
+    "frame": {
+      "path": "board/frame.png",
+      "w": 706,
+      "h": 740,
+      "inner": {
+        "x": 92,
+        "y": 127,
+        "w": 512,
+        "h": 512
+      }
+    },
+    "tiles": {
+      "light": "board/tile_light.png",
+      "dark": "board/tile_dark.png",
+      "lightVariants": "board/tile_light_variants.png",
+      "darkVariants": "board/tile_dark_variants.png",
+      "size": 64
+    }
+  }
+}

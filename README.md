@@ -55,12 +55,8 @@ Arenas, from the settings and the new-game screens: Moonlit Shrine, Crimson Nave
 
 ## Accessibility
 
-The owner has epilepsy. The safe limits are always on, not only when the checkbox is.
-
-- No full-screen flashes.
-- No red strobes.
-- Any bright impact is small (under about a tenth of the screen) and at least 420ms after the last one, so it stays under three a second.
-- **Reduce flashing & motion** starts checked. It turns off screen shake, speed lines, impact stars, and squash. Fights, cutscenes, and the slow arena drift remain, because the game should still be worth looking at.
+- **Reduce flashing & motion** starts off. Turn it on to drop screen shake, speed lines, flashes, hit-stop, and squash. Fights, cutscenes, and the slow arena drift remain.
+- Flashes are warm and short. There is no red strobe.
 - Music and effect sliders are separate. The first click starts the audio, which browsers require.
 
 ## Music
@@ -145,9 +141,9 @@ Motifs, and the public-domain ideas they nod at:
 
 ## Cutscenes
 
-On the normal setting a comic panel plays about every 3 or 4 moves. Often is every other move. Rare is about every 10 to 13. Off is off. Skip is always there. Discovered scenes are stored in this browser and listed in the gallery, discovered ones first.
+On the normal setting a cutscene plays about every 3 or 4 moves. Often is every other move. Rare is about every 10 to 13. Off is off. Skip is always there. Discovered scenes are stored in this browser and listed in the gallery, discovered ones first.
 
-Scenes are data in `src/cutscenes.ts`. A new block in that file is enough to add one. Weights are common 10, uncommon 6, rare 3.8, and a scene that matches the position is boosted. Across a few hundred simulated games, the typical rare scene shows up about once every 15 games, inside the "about once every 10–20 games" band, so the gallery keeps growing.
+Each scene is a choreography: the lines stay in `src/cutscenes.ts`, and `src/choreo.ts` turns every scene into a beat list so both characters move for the whole scene. Humorous scenes add pratfalls, double-takes, and squash. Capture fights use four choreographies per piece type. Character sheets, backgrounds, FX, piece tiles, and the board frame live in `assets/gen/` and are named by `assets/gen/manifest.json`. Strips face right and are flipped for the other side. Slash and impact FX draw with a lighter blend. A missing file keeps the built-in sprite. Weights are common 10, uncommon 6, rare 3.8, and a scene that matches the position is boosted. Across a few hundred simulated games, the typical rare scene shows up about once every 15 games, inside the "about once every 10–20 games" band, so the gallery keeps growing.
 
 The library has 125 scenes. More than half are the rare tier. A bit over half are jokes: rice balls, formal complaints, peekaboo kings, a pawn that wants a receipt. The rest are straight anime drama. No gore.
 

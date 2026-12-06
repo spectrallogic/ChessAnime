@@ -17,7 +17,7 @@ export interface Settings {
 export const DEFAULT_SETTINGS: Settings = {
   music: 0.7,
   sfx: 0.8,
-  reduce: true,
+  reduce: false,
   frequency: 'normal',
   arena: 'shrine',
   level: 'storm',
@@ -27,6 +27,7 @@ export const DEFAULT_SETTINGS: Settings = {
 };
 
 const KEY = 'chessanime-settings';
+const SETTINGS_V = 2;
 const GAL = 'chessanime-gallery';
 
 function storage(): Storage | null {
@@ -42,19 +43,21 @@ export function loadSettings(): Settings {
   const raw = storage()?.getItem(KEY);
   if (!raw) return { ...DEFAULT_SETTINGS };
   try {
-    const parsed = JSON.parse(raw) as Partial<Settings>;
-    return {
+    const parsed = JSON.parse(raw) as Partial<Settings> & { v?: number };
+    const settings: Settings = {
       ...DEFAULT_SETTINGS,
       ...parsed,
-      reduce: typeof parsed.reduce === 'boolean' ? parsed.reduce : DEFAULT_SETTINGS.reduce,
+      reduce: parsed.v === SETTINGS_V && typeof parsed.reduce === 'boolean' ? parsed.reduce : false,
     };
+    if (parsed.v !== SETTINGS_V) saveSettings(settings);
+    return settings;
   } catch {
     return { ...DEFAULT_SETTINGS };
   }
 }
 
 export function saveSettings(settings: Settings): void {
-  storage()?.setItem(KEY, JSON.stringify(settings));
+  storage()?.setItem(KEY, JSON.stringify({ ...settings, v: SETTINGS_V }));
 }
 
 export function loadGallery(): string[] {

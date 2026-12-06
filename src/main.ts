@@ -5,6 +5,7 @@ import { cloneGame, colorOf, findLegal, inCheck, legalMoves, loadFen, makeMove, 
 import { CUTSCENES, cutsceneById, cutsceneDue, pickCutscene, type Frequency } from './cutscenes';
 import { drawCutscene, startCut, type CutPlay } from './cutscene-view';
 import { drawFight, startFight, type FightPlay } from './fight';
+import { loadArtPack, whenArtReady } from './artpack';
 import { selectMusic, blankInput } from './music';
 import { ChessLink } from './net';
 import { freshNet, reduceNet, rolePlays, type NetMessage, type NetState, type Role } from './protocol';
@@ -582,6 +583,7 @@ function fmt(ms: number): string {
 }
 
 function panel(): string {
+  if (app.cut || app.fight) return '';
   if (screen === 'title') {
     return `<div class="menu panel">
       <h1 class="logo">ChessAnime</h1>
@@ -592,7 +594,7 @@ function panel(): string {
       <button data-go="gallery">Cutscene gallery</button>
       <button data-go="help">How to play</button>
       <button data-go="settings">Settings</button>
-      <p class="tiny">Build ${esc(__CA_BUILD__)}. Reduce flashing is on until you turn it off.</p>
+      <p class="tiny">Build ${esc(__CA_BUILD__)}. Reduce flashing starts off.</p>
     </div>`;
   }
   if (screen === 'help') {
@@ -618,7 +620,7 @@ function panel(): string {
         </select>
       </label>
       <label class="slider">Arena <select id="arena">${arenaOptions()}</select></label>
-      <p class="tiny">Reduce mode is the default: no screen shake, no speed lines, no impact stars. Fights and scenes still play, slowly and without flashes. The safety limits also hold when the box is unchecked: no full-screen flashes, nothing bright more than twice a second, and never a red strobe.</p>
+      <p class="tiny">Reduce flashing starts off. Turn it on to drop screen shake, speed lines, flashes, hit-stop, and squash. Fights and cutscenes still move.</p>
       <button data-go="title">Back</button>
     </div>`;
   }
@@ -782,7 +784,23 @@ function frame(now: number): void {
   const w = window.innerWidth;
   const h = window.innerHeight;
   ctx.clearRect(0, 0, w, h);
-  if (screen === 'play') {
+  if (app.fight) {
+    const res = drawFight(ctx, w, h, app.fight, now, settings.reduce, settings.arena);
+    if (res.impacted) score.sfx('ko');
+    if (res.done) {
+      app.fight = null;
+      afterHit();
+      markUi();
+    }
+  } else if (app.cut) {
+    const res = drawCutscene(ctx, w, h, app.cut, now, settings.reduce, settings.arena);
+    if (res.done) {
+      const fromGallery = screen !== 'play';
+      app.cut = null;
+      if (!fromGallery) afterHit();
+      markUi();
+    }
+  } else if (screen === 'play') {
     geom = layoutBoard(w, h);
     drawWorld(ctx, w, h, {
       game: app.game,
@@ -801,27 +819,6 @@ function frame(now: number): void {
     });
   } else {
     drawArena(ctx, w, h, settings.arena, now / 1000, settings.reduce);
-  }
-  if (app.fight) {
-    const res = drawFight(ctx, w, h, app.fight, now, settings.reduce);
-    if (res.impacted) score.sfx('ko');
-    if (res.done) {
-      app.fight = null;
-      afterHit();
-      markUi();
-    }
-  } else if (app.cut) {
-    const res = drawCutscene(ctx, w, h, app.cut, now, settings.reduce);
-    if (res.advanced) {
-      app.cut.index += 1;
-      app.cut.t0 = now;
-      if (app.cut.index >= app.cut.scene.panels.length) {
-        const fromGallery = screen !== 'play';
-        app.cut = null;
-        if (!fromGallery) afterHit();
-        markUi();
-      }
-    }
   }
   renderUi();
   requestAnimationFrame(frame);
@@ -847,6 +844,7 @@ type Hook = {
   fight: () => void;
   settings: Settings;
   game: () => Game;
+  artReady: () => Promise<boolean>;
 };
 
 const hook: Hook = {
@@ -882,8 +880,10 @@ const hook: Hook = {
   },
   settings,
   game: () => app.game,
+  artReady: whenArtReady,
 };
 
 (window as unknown as { __CA: Hook }).__CA = hook;
 
 requestAnimationFrame(frame);
+void loadArtPack();

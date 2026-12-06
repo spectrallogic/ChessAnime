@@ -1,58 +1,40 @@
-import type { FightKind, FightStyle } from './roster';
+import type { ArenaId, FightStyle } from './roster';
 import { characterByPiece } from './roster';
-import { blitSprite, type Pose, IDLE_POSE } from './sprites';
-import { allowImpact } from './safety';
+import { drawArena } from './arenas';
+import { backdropFor, coverImage } from './artpack';
+import { drawActor, type AnimName } from './anim';
+import { fightScript, type FightBeat } from './choreo';
+import { drawFlash, drawParticles, drawSpeedLines, makePool, spawnBurst, stepParticles, type Particle } from './fx';
 
 export interface FightPlay {
   attacker: string;
   defender: string;
   style: FightStyle;
+  script: FightBeat[];
   t0: number;
   duration: number;
-  impactAt: number;
+  pool: Particle[];
+  spawned: boolean[];
+  lastNow: number;
+  hitMark: number;
 }
 
 export function startFight(attacker: string, defender: string, rng: () => number, now: number): FightPlay {
   const who = characterByPiece(attacker);
   const style = who.styles[Math.floor(rng() * who.styles.length)] ?? who.styles[0]!;
-  return { attacker, defender, style, t0: now, duration: 2400, impactAt: -1 };
-}
-
-function poseFor(kind: FightKind, u: number, role: 'a' | 'd'): Pose {
-  const base: Pose = { ...IDLE_POSE, face: 'focus' };
-  if (role === 'd' && u > 0.72) return { ...base, face: 'oops', crouch: 4, weapon: 3, lean: 2 };
-  if (kind === 'rush') {
-    if (role === 'a') {
-      return {
-        ...base,
-        face: u > 0.15 && u < 0.62 ? 'shout' : 'focus',
-        lean: u < 0.2 ? -2 : 2,
-        arm: u > 0.2 && u < 0.6 ? -6 : 0,
-        weapon: u > 0.55 ? 3 : 2,
-        leg: Math.sin(u * 18) > 0 ? 2 : -2,
-      };
-    }
-    return { ...base, face: u > 0.3 ? 'oops' : 'focus', lean: -1, weapon: 1 };
-  }
-  if (kind === 'arc') {
-    if (role === 'a') return { ...base, face: 'shout', weapon: u < 0.45 ? 1 : 3, arm: u < 0.45 ? -8 : 4, lean: 1 };
-    return { ...base, face: 'focus', weapon: 1, lean: -2 };
-  }
-  if (kind === 'leap') {
-    if (role === 'a') return { ...base, face: 'shout', air: u < 0.7 ? 6 : 0, weapon: u < 0.55 ? 1 : 3, squash: u > 0.72 ? 1 : 0 };
-    return { ...base, face: u > 0.6 ? 'oops' : 'calm', crouch: u > 0.6 ? 2 : 0 };
-  }
-  // gag
-  if (role === 'a') {
-    return {
-      ...base,
-      face: u < 0.35 ? 'oops' : 'smile',
-      weapon: u > 0.3 ? 4 : 0,
-      lean: u < 0.25 ? 3 : 0,
-      arm: 2,
-    };
-  }
-  return { ...base, face: u > 0.4 ? 'wink' : 'calm', lean: -1 };
+  const script = fightScript(attacker, style.kind);
+  return {
+    attacker,
+    defender,
+    style,
+    script,
+    t0: now,
+    duration: 2800,
+    pool: makePool(),
+    spawned: script.map(() => false),
+    lastNow: now,
+    hitMark: -1,
+  };
 }
 
 export function drawFight(
@@ -62,76 +44,123 @@ export function drawFight(
   fight: FightPlay,
   now: number,
   reduce: boolean,
+  arena: ArenaId = 'shrine',
 ): { done: boolean; impacted: boolean } {
   const u = Math.max(0, Math.min(1, (now - fight.t0) / fight.duration));
+  const dt = Math.min(0.05, Math.max(0, (now - fight.lastNow) / 1000));
+  fight.lastNow = now;
+  const cam = camera(fight.script, u);
+  const floorY = h * 0.72;
+  const height = Math.max(120, Math.min(h * 0.46, w * 0.42));
+  spawnFor(fight, u, w, floorY, h, reduce);
+  stepParticles(fight.pool, dt);
+
   ctx.save();
-  ctx.fillStyle = 'rgba(8, 4, 14, 0.78)';
+  ctx.fillStyle = '#14102a';
   ctx.fillRect(0, 0, w, h);
-  const stageX = w * 0.08;
-  const stageW = Math.min(w * 0.62, 760);
-  const stageY = h * 0.16;
-  const stageH = h * 0.68;
-  ctx.fillStyle = '#241428';
-  ctx.fillRect(stageX, stageY, stageW, stageH);
-  ctx.strokeStyle = '#f0d090';
-  ctx.lineWidth = 4;
-  ctx.strokeRect(stageX + 8, stageY + 8, stageW - 16, stageH - 16);
-  const floorY = stageY + stageH * 0.78;
-  ctx.fillStyle = '#3a2848';
-  ctx.fillRect(stageX + 24, floorY, stageW - 48, 14);
-  ctx.fillStyle = '#f0d090';
-  ctx.fillRect(stageX + 24, floorY, stageW - 48, 3);
-  const scale = Math.max(3, Math.floor(Math.min(stageW, stageH) / 150));
-  const ax = stageX + stageW * (0.32 + Math.min(0.06, u * 0.08));
-  const dx = stageX + stageW * (0.7 - Math.min(0.04, u * 0.05));
-  const ay = floorY - (fight.style.kind === 'leap' && u < 0.7 && u > 0.15 ? Math.sin(((u - 0.15) / 0.55) * Math.PI) * 60 : 0);
-  blitSprite(ctx, fight.attacker, ax, ay, scale, poseFor(fight.style.kind, u, 'a'), false);
-  blitSprite(ctx, fight.defender, dx, floorY, scale, poseFor(fight.style.kind, u, 'd'), true);
+  const zoom = reduce ? 1 : Math.min(1.12, cam.zoom + cam.punch);
+  ctx.translate(w / 2, h / 2);
+  if (!reduce && cam.shake > 0) ctx.translate(Math.sin(now * 0.055) * cam.shake, Math.cos(now * 0.045) * cam.shake * 0.55);
+  ctx.scale(zoom, zoom);
+  ctx.translate(-w / 2, -h / 2);
+  const portrait = h > w;
+  const bg = backdropFor(arena === 'nave' ? 'cathedral' : arena, portrait) ?? backdropFor('shrine', portrait);
+  if (bg) coverImage(ctx, bg, w, h);
+  else drawArena(ctx, w, h, arena, now / 1000, reduce);
+  if (!reduce && cam.lines) drawSpeedLines(ctx, w, h, u * 2, 0.35);
+
+  const a = sample(fight.script, u, 'a');
+  const d = sample(fight.script, u, 'd');
+  const margin = (height * 0.46) / w;
+  const clampX = (x: number) => Math.min(1 - margin, Math.max(margin, x));
+  const ax = clampX(a.x) * w;
+  const dx = clampX(d.x) * w;
+  const ay = floorY - a.hop * h * 0.36;
+  const dy = floorY - d.hop * h * 0.36;
+  const squash = (value: number) => (reduce ? 0 : value);
+  drawActor(ctx, fight.defender, dx, dy, height, d.act, d.local * fight.duration / 1000, dx < ax, squash(d.squash), d.hold);
+  drawActor(ctx, fight.attacker, ax, ay, height, a.act, a.local * fight.duration / 1000, ax > dx, squash(a.squash), a.hold);
+  if (!reduce) drawParticles(ctx, fight.pool);
+  ctx.restore();
+  if (!reduce) drawFlash(ctx, w, h, cam.flash);
 
   let impacted = false;
-  const hits = fight.style.kind === 'rush' ? [0.28, 0.46] : fight.style.kind === 'gag' ? [0.62] : [0.58];
-  for (const hit of hits) {
-    if (u >= hit && fight.impactAt < hit) {
-      const ok = allowImpact({ reduce, now, last: fight.impactAt < 0 ? 0 : fight.t0 + fight.impactAt * fight.duration, area: 0.04 });
-      fight.impactAt = hit;
-      if (ok) {
-        impacted = true;
-        star(ctx, (ax + dx) / 2, floorY - scale * 40, reduce);
-      }
+  for (let i = 0; i < fight.script.length; i++) {
+    const beat = fight.script[i]!;
+    if (u >= beat.t && fight.hitMark < beat.t && (beat.actD === 'hit' || beat.hitstop > 0)) {
+      fight.hitMark = beat.t;
+      impacted = true;
     }
   }
-  if (!reduce && (fight.style.kind === 'rush' || fight.style.kind === 'arc') && u > 0.25 && u < 0.7) {
-    ctx.strokeStyle = 'rgba(40, 16, 32, 0.35)';
-    ctx.lineWidth = 2;
-    for (let i = 0; i < 6; i++) {
-      const y = floorY - 70 - i * 12;
-      ctx.beginPath();
-      ctx.moveTo(stageX + 28, y);
-      ctx.lineTo(stageX + stageW * 0.28, y + 6);
-      ctx.stroke();
-    }
-  }
-  if (!reduce && u > 0.72) {
-    star(ctx, dx - 20, floorY - 36, true);
-  }
+
   ctx.fillStyle = '#fff6e4';
   ctx.font = '700 22px Outfit, ui-rounded, sans-serif';
   ctx.textAlign = 'center';
-  ctx.fillText(u < 0.72 ? fight.style.shout : fight.style.ko, stageX + stageW / 2, stageY + 42);
+  ctx.fillText(u < 0.72 ? fight.style.shout : fight.style.ko, w / 2, Math.max(36, h * 0.08));
   ctx.font = '16px Outfit, ui-rounded, sans-serif';
   ctx.fillStyle = '#f0d090';
-  ctx.fillText(fight.style.name, stageX + stageW / 2, stageY + 68);
-  ctx.restore();
+  ctx.fillText(fight.style.name, w / 2, Math.max(58, h * 0.08 + 26));
   return { done: u >= 1, impacted };
 }
 
-function star(ctx: CanvasRenderingContext2D, x: number, y: number, quiet: boolean): void {
-  ctx.save();
-  ctx.translate(x, y);
-  ctx.fillStyle = quiet ? '#ffe7a8' : '#fff6d0';
-  for (let i = 0; i < 4; i++) {
-    ctx.rotate(Math.PI / 4);
-    ctx.fillRect(-2, -10, 4, 20);
+function sample(script: FightBeat[], u: number, role: 'a' | 'd'): {
+  x: number; hop: number; act: AnimName; local: number; squash: number; hold: boolean;
+} {
+  let beat: FightBeat | null = null;
+  for (const item of script) {
+    if (u + 0.0001 < item.t) continue;
+    if (!beat || item.t >= beat.t) beat = item;
   }
-  ctx.restore();
+  if (!beat) return { x: role === 'a' ? 0.2 : 0.8, hop: 0, act: 'idle', local: 0, squash: 0, hold: false };
+  const local = Math.max(0, u - beat.t);
+  const span = Math.max(0.001, beat.dur);
+  let t = Math.max(0, Math.min(1, local / span));
+  const hold = beat.hitstop > 0 && local < beat.hitstop && (role === 'a' ? beat.actA === 'attack' : beat.actD === 'hit');
+  if (hold) t = 0.4;
+  const e = t < 0.5 ? 2 * t * t : 1 - ((-2 * t + 2) ** 2) / 2;
+  const x0 = role === 'a' ? beat.ax0 : beat.dx0;
+  const x1 = role === 'a' ? beat.ax1 : beat.dx1;
+  const hop = (role === 'a' ? beat.hopA : beat.hopD) * Math.sin(Math.PI * t);
+  return {
+    x: x0 + (x1 - x0) * e,
+    hop,
+    act: role === 'a' ? beat.actA : beat.actD,
+    local,
+    squash: role === 'a' ? beat.squashA : beat.squashD,
+    hold,
+  };
+}
+
+function camera(script: FightBeat[], u: number): { zoom: number; shake: number; punch: number; flash: number; lines: boolean } {
+  let zoom = 1;
+  let shake = 0;
+  let punch = 0;
+  let flash = 0;
+  let lines = false;
+  for (const beat of script) {
+    if (u < beat.t || u > beat.t + beat.dur) continue;
+    const k = (u - beat.t) / beat.dur;
+    zoom = Math.max(zoom, beat.zoom);
+    shake = Math.max(shake, beat.shake * (1 - k));
+    punch = Math.max(punch, beat.punch * (1 - k));
+    if (k < 0.3) flash = Math.max(flash, beat.flash * (1 - k / 0.3));
+    if (beat.lines && k < 0.75) lines = true;
+  }
+  return { zoom, shake, punch, flash, lines };
+}
+
+function spawnFor(fight: FightPlay, u: number, w: number, floorY: number, h: number, reduce: boolean): void {
+  if (reduce) return;
+  for (let i = 0; i < fight.script.length; i++) {
+    const beat = fight.script[i]!;
+    if (fight.spawned[i]) continue;
+    if (u < beat.t || u > beat.t + 0.06) continue;
+    fight.spawned[i] = true;
+    const x = ((beat.ax1 + beat.dx0) / 2) * w;
+    const y = floorY - h * 0.2;
+    if (beat.spark) spawnBurst(fight.pool, 'spark', x, y, beat.spark);
+    if (beat.dust) spawnBurst(fight.pool, 'dust', x, floorY, beat.dust);
+    if (beat.petal) spawnBurst(fight.pool, 'petal', x, y - 16, beat.petal);
+    if (beat.slash) spawnBurst(fight.pool, 'slash', x, y, beat.slash);
+  }
 }

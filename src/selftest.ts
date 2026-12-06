@@ -187,6 +187,9 @@ check('check is reported', () => {
 import { search } from './ai';
 import { MUSIC_RULES, blankInput, selectMusic } from './music';
 import { CUTSCENES, cutsceneDue, libraryStats, pickCutscene } from './cutscenes';
+import { choreograph, durationOf, fightScript, sampleActor } from './choreo';
+import { normalizeManifest } from './artpack';
+import { readFileSync } from 'node:fs';
 import { mulberry32 } from './rng';
 import { freshNet, reduceNet } from './protocol';
 import { allowImpact } from './safety';
@@ -345,6 +348,58 @@ check('room codes and flash budget', () => {
   assert.equal(allowImpact({ reduce: false, now: 1000, last: 0, area: 0.5 }), false);
   assert.equal(allowImpact({ reduce: false, now: 500, last: 200, area: 0.02 }), false);
   assert.equal(allowImpact({ reduce: false, now: 1000, last: 200, area: 0.02 }), true);
+});
+
+check('every cutscene is a moving choreography', () => {
+  for (const scene of CUTSCENES) {
+    const beats = choreograph(scene);
+    assert.ok(beats.length >= 4, scene.id);
+    const end = durationOf(beats);
+    assert.ok(end >= 3.5, `${scene.id} ${end}`);
+    let minX = 1;
+    let maxX = 0;
+    for (const beat of beats) {
+      minX = Math.min(minX, beat.x0, beat.x1);
+      maxX = Math.max(maxX, beat.x0, beat.x1);
+      const travels = Math.abs(beat.x1 - beat.x0) >= 0.03 || beat.hop >= 0.05 || beat.squash >= 0.05;
+      assert.ok(travels, scene.id);
+    }
+    assert.ok(maxX - minX > 0.4, scene.id);
+    const left = sampleActor(beats, 0, 0.4);
+    const later = sampleActor(beats, 0, Math.min(end - 0.05, 2.4));
+    assert.ok(Math.abs(later.x - left.x) > 0.02 || later.act !== left.act, scene.id);
+    if (scene.humor) assert.ok(beats.some((beat) => beat.squash >= 0.4), scene.id);
+  }
+});
+
+check('each piece type has four fight choreographies', () => {
+  for (const type of ['P', 'N', 'B', 'R', 'Q', 'K']) {
+    const scripts = (['rush', 'arc', 'leap', 'gag'] as const).map((kind) => fightScript(type, kind));
+    const dumps = new Set(scripts.map((script) => JSON.stringify(script)));
+    assert.equal(dumps.size, 4, type);
+    for (const script of scripts) {
+      assert.ok(script.some((beat) => beat.actA === 'attack' || beat.actA === 'dash'), type);
+      assert.ok(script.some((beat) => beat.actD === 'hit' || beat.actD === 'knockback'), type);
+      assert.ok(script.some((beat) => Math.abs(beat.ax1 - beat.ax0) > 0.05), type);
+    }
+  }
+});
+
+check('art manifest matches the generated pack', () => {
+  const raw = JSON.parse(readFileSync(new URL('../assets/gen/manifest.json', import.meta.url), 'utf8')) as unknown;
+  const manifest = normalizeManifest(raw);
+  assert.ok(manifest);
+  assert.equal(manifest?.characters.length, 12);
+  const aiko = manifest?.characters.find((who) => who.id === 'aiko');
+  assert.equal(aiko?.piece, 'P');
+  assert.equal(aiko?.sheets.run?.frames, 6);
+  assert.equal(aiko?.sheets.attack?.frameW, 128);
+  assert.equal(manifest?.backgrounds.length, 12);
+  assert.ok(manifest?.backgrounds.some((bg) => bg.comedic && bg.portrait));
+  assert.equal(manifest?.fx.slash?.blend, 'lighter');
+  assert.equal(Object.keys(manifest?.pieces ?? {}).length, 12);
+  assert.equal(manifest?.board?.squares.size, 64);
+  assert.equal(normalizeManifest({ characters: {} }), null);
 });
 
 check('every piece has four fight styles', () => {
