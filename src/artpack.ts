@@ -1,138 +1,227 @@
 /**
- * Optional art drop. A later branch can add `assets/gen/manifest.json`
- * and the sheets it names. Missing files keep the built-in sprites.
- *
- * Manifest shape:
- * {
- *   "characters": {
- *     "aiko": {
- *       "sheet": "aiko.png",
- *       "frameWidth": 48,
- *       "frameHeight": 72,
- *       "animations": {
- *         "idle": { "start": 0, "count": 4, "fps": 8 },
- *         "walk": { "frames": [4, 7], "fps": 10 },
- *         "dash": { "start": 8, "count": 4, "fps": 14 },
- *         "attack": { "start": 12, "count": 4, "fps": 12 },
- *         "hit": { "start": 16, "count": 3, "fps": 10 },
- *         "knockback": { "start": 19, "count": 4, "fps": 10 },
- *         "victory": { "start": 23, "count": 4, "fps": 8 },
- *         "emote": { "start": 27, "count": 4, "fps": 10 }
- *       }
- *     }
- *   },
- *   "backgrounds": [{ "id": "shrine", "src": "shrine.png" }]
- * }
- * Character keys may be the piece letter (`P`) or the lowercase name (`aiko`).
- * Sheet paths are relative to the manifest. `frames` is an inclusive range.
+ * Art pack at assets/gen/manifest.json.
+ * Characters are horizontal 128x128 strips facing right.
+ * FX strips are drawn with globalCompositeOperation "lighter".
+ * Missing images fall back to the built-in sprites.
  */
 
-export interface AnimClip {
-  start: number;
-  count: number;
+export interface SheetClip {
+  path: string;
+  frameW: number;
+  frameH: number;
+  frames: number;
   fps: number;
+  loop: boolean;
+  blend?: string;
 }
 
 export interface CharacterArt {
-  sheet: string;
-  frameWidth: number;
-  frameHeight: number;
-  columns?: number;
-  animations: Record<string, AnimClip>;
+  id: string;
+  name: string;
+  piece: string;
+  sheets: Record<string, SheetClip>;
+}
+
+export interface BackgroundArt {
+  id: string;
+  path: string;
+  portrait?: string;
+  comedic: boolean;
+}
+
+export interface BoardArt {
+  frame: string;
+  w: number;
+  h: number;
+  squares: { x: number; y: number; size: number };
+  light: string;
+  dark: string;
 }
 
 export interface ArtManifest {
-  characters: Record<string, CharacterArt>;
-  backgrounds: { id: string; src: string }[];
+  characters: CharacterArt[];
+  backgrounds: BackgroundArt[];
+  fx: Record<string, SheetClip>;
+  pieces: Record<string, string>;
+  board: BoardArt | null;
 }
 
-export interface LoadedSheet {
-  art: CharacterArt;
-  image: CanvasImageSource;
-  columns: number;
+interface LoadedClip {
+  clip: SheetClip;
+  image: HTMLImageElement;
 }
 
-const sheets = new Map<string, LoadedSheet>();
-const backgrounds = new Map<string, CanvasImageSource>();
+const characters = new Map<string, Map<string, LoadedClip>>();
+const backgrounds = new Map<string, { land: HTMLImageElement | null; portrait: HTMLImageElement | null; comedic: boolean }>();
+const fx = new Map<string, LoadedClip>();
+const pieces = new Map<string, HTMLImageElement>();
+let board: { art: BoardArt; frame: HTMLImageElement | null; light: HTMLImageElement | null; dark: HTMLImageElement | null } | null = null;
+let ready: Promise<boolean> = Promise.resolve(false);
 
-export function sheetFor(keys: string[]): LoadedSheet | null {
-  for (const key of keys) {
-    const hit = sheets.get(key.toLowerCase());
-    if (hit) return hit;
-  }
-  return null;
+export function whenArtReady(): Promise<boolean> {
+  return ready;
 }
 
-export function backgroundFor(id: string): CanvasImageSource | null {
-  return backgrounds.get(id) ?? null;
+export function clipFor(piece: string, anim: string): LoadedClip | null {
+  const pack = characters.get(piece) ?? characters.get(piece.toLowerCase());
+  if (!pack) return null;
+  return pack.get(anim) ?? pack.get('idle') ?? null;
+}
+
+export function backdropFor(id: string, portrait: boolean): HTMLImageElement | null {
+  const row = backgrounds.get(id);
+  if (!row) return null;
+  if (portrait && row.portrait) return row.portrait;
+  return row.land ?? row.portrait;
+}
+
+export function comedicBackdrop(portrait: boolean, pick: number): HTMLImageElement | null {
+  const rows = [...backgrounds.values()].filter((row) => row.comedic);
+  const row = rows[pick % Math.max(1, rows.length)];
+  if (!row) return null;
+  if (portrait && row.portrait) return row.portrait;
+  return row.land ?? row.portrait;
+}
+
+export function pieceImage(piece: string): HTMLImageElement | null {
+  const side = piece === piece.toUpperCase() ? 'w' : 'b';
+  return pieces.get(`${side}${piece.toUpperCase()}`) ?? null;
+}
+
+export function boardArt(): typeof board {
+  return board;
+}
+
+export function fxClip(name: string): LoadedClip | null {
+  return fx.get(name) ?? null;
 }
 
 export function normalizeManifest(raw: unknown): ArtManifest | null {
   if (!raw || typeof raw !== 'object') return null;
-  const src = raw as { characters?: unknown; backgrounds?: unknown };
-  if (!src.characters || typeof src.characters !== 'object') return null;
-  const characters: Record<string, CharacterArt> = {};
-  for (const [key, value] of Object.entries(src.characters as Record<string, unknown>)) {
-    const art = normalizeCharacter(value);
-    if (art) characters[key.toLowerCase()] = art;
+  const src = raw as { characters?: unknown; backgrounds?: unknown; fx?: unknown; pieces?: unknown; board?: unknown };
+  if (!Array.isArray(src.characters)) return null;
+  const charactersOut: CharacterArt[] = [];
+  for (const item of src.characters) {
+    const who = normalizeCharacter(item);
+    if (who) charactersOut.push(who);
   }
-  if (!Object.keys(characters).length) return null;
-  const backs: { id: string; src: string }[] = [];
+  if (!charactersOut.length) return null;
+  const backgroundsOut: BackgroundArt[] = [];
   if (Array.isArray(src.backgrounds)) {
     for (const item of src.backgrounds) {
-      if (!item || typeof item !== 'object') continue;
-      const row = item as { id?: unknown; src?: unknown };
-      if (typeof row.id === 'string' && typeof row.src === 'string') backs.push({ id: row.id, src: row.src });
+      const bg = normalizeBackground(item);
+      if (bg) backgroundsOut.push(bg);
     }
   }
-  return { characters, backgrounds: backs };
+  const fxOut: Record<string, SheetClip> = {};
+  if (src.fx && typeof src.fx === 'object') {
+    for (const [name, value] of Object.entries(src.fx as Record<string, unknown>)) {
+      const clip = normalizeSheet(value);
+      if (clip) fxOut[name] = clip;
+    }
+  }
+  const piecesOut: Record<string, string> = {};
+  if (src.pieces && typeof src.pieces === 'object') {
+    for (const [key, value] of Object.entries(src.pieces as Record<string, unknown>)) {
+      const path = sheetPath(value);
+      if (path) piecesOut[key] = path;
+    }
+  }
+  return {
+    characters: charactersOut,
+    backgrounds: backgroundsOut,
+    fx: fxOut,
+    pieces: piecesOut,
+    board: normalizeBoard(src.board),
+  };
 }
 
 function normalizeCharacter(value: unknown): CharacterArt | null {
   if (!value || typeof value !== 'object') return null;
-  const row = value as {
-    sheet?: unknown;
-    frameWidth?: unknown;
-    frameHeight?: unknown;
-    frame?: { w?: unknown; h?: unknown };
-    columns?: unknown;
-    animations?: unknown;
+  const row = value as { id?: unknown; name?: unknown; piece?: unknown; sheets?: unknown };
+  if (typeof row.piece !== 'string' || !row.sheets || typeof row.sheets !== 'object') return null;
+  const sheets: Record<string, SheetClip> = {};
+  for (const [name, clip] of Object.entries(row.sheets as Record<string, unknown>)) {
+    const parsed = normalizeSheet(clip);
+    if (parsed) sheets[name] = parsed;
+  }
+  if (!sheets.idle) return null;
+  return {
+    id: typeof row.id === 'string' ? row.id : row.piece,
+    name: typeof row.name === 'string' ? row.name : row.piece,
+    piece: row.piece,
+    sheets,
   };
-  if (typeof row.sheet !== 'string' || !row.animations || typeof row.animations !== 'object') return null;
-  const frameWidth = numberOr(row.frameWidth, numberOr(row.frame?.w, 0));
-  const frameHeight = numberOr(row.frameHeight, numberOr(row.frame?.h, 0));
-  if (frameWidth < 1 || frameHeight < 1) return null;
-  const animations: Record<string, AnimClip> = {};
-  for (const [name, clip] of Object.entries(row.animations as Record<string, unknown>)) {
-    const parsed = normalizeClip(clip);
-    if (parsed) animations[name] = parsed;
-  }
-  if (!animations.idle && !animations.attack) return null;
-  const columns = typeof row.columns === 'number' && row.columns > 0 ? row.columns : undefined;
-  return { sheet: row.sheet, frameWidth, frameHeight, columns, animations };
 }
 
-function normalizeClip(value: unknown): AnimClip | null {
+function normalizeSheet(value: unknown): SheetClip | null {
   if (!value || typeof value !== 'object') return null;
-  const row = value as { start?: unknown; count?: unknown; fps?: unknown; frames?: unknown };
-  const fps = numberOr(row.fps, 8);
-  if (Array.isArray(row.frames) && row.frames.length >= 2) {
-    const start = numberOr(row.frames[0], -1);
-    const end = numberOr(row.frames[1], -1);
-    if (start < 0 || end < start) return null;
-    return { start, count: end - start + 1, fps };
+  const row = value as { path?: unknown; frameW?: unknown; frameH?: unknown; frames?: unknown; fps?: unknown; loop?: unknown; blend?: unknown };
+  if (typeof row.path !== 'string') return null;
+  const frameW = num(row.frameW);
+  const frameH = num(row.frameH);
+  const frames = num(row.frames);
+  if (frameW < 1 || frameH < 1 || frames < 1) return null;
+  return {
+    path: row.path,
+    frameW,
+    frameH,
+    frames,
+    fps: num(row.fps) || 8,
+    loop: row.loop !== false,
+    blend: typeof row.blend === 'string' ? row.blend : undefined,
+  };
+}
+
+function normalizeBackground(value: unknown): BackgroundArt | null {
+  if (!value || typeof value !== 'object') return null;
+  const row = value as { id?: unknown; path?: unknown; portrait?: unknown; comedic?: unknown };
+  if (typeof row.id !== 'string' || typeof row.path !== 'string') return null;
+  let portrait: string | undefined;
+  if (row.portrait && typeof row.portrait === 'object' && typeof (row.portrait as { path?: unknown }).path === 'string') {
+    portrait = (row.portrait as { path: string }).path;
   }
-  const start = numberOr(row.start, -1);
-  const count = numberOr(row.count, 0);
-  if (start < 0 || count < 1) return null;
-  return { start, count, fps };
+  return { id: row.id, path: row.path, portrait, comedic: row.comedic === true };
 }
 
-function numberOr(value: unknown, fallback: number): number {
-  return typeof value === 'number' && Number.isFinite(value) ? value : fallback;
+function normalizeBoard(value: unknown): BoardArt | null {
+  if (!value || typeof value !== 'object') return null;
+  const row = value as {
+    w?: unknown; h?: unknown;
+    squares?: { x?: unknown; y?: unknown; size?: unknown };
+    frame?: { path?: unknown };
+    tiles?: { light?: unknown; dark?: unknown };
+  };
+  const frame = row.frame && typeof row.frame.path === 'string' ? row.frame.path : '';
+  const light = typeof row.tiles?.light === 'string' ? row.tiles.light : '';
+  const dark = typeof row.tiles?.dark === 'string' ? row.tiles.dark : '';
+  if (!frame || !light || !dark) return null;
+  return {
+    frame,
+    w: num(row.w) || 706,
+    h: num(row.h) || 740,
+    squares: { x: num(row.squares?.x) || 92, y: num(row.squares?.y) || 127, size: num(row.squares?.size) || 64 },
+    light,
+    dark,
+  };
 }
 
-export async function loadArtPack(url?: string): Promise<boolean> {
+function sheetPath(value: unknown): string | null {
+  if (!value || typeof value !== 'object') return null;
+  const path = (value as { path?: unknown }).path;
+  return typeof path === 'string' ? path : null;
+}
+
+function num(value: unknown): number {
+  return typeof value === 'number' && Number.isFinite(value) ? value : 0;
+}
+
+export function loadArtPack(url?: string): Promise<boolean> {
+  ready = load(url);
+  return ready;
+}
+
+async function load(url?: string): Promise<boolean> {
   const base = typeof import.meta !== 'undefined' && import.meta.env?.BASE_URL ? import.meta.env.BASE_URL : '/';
   const manifestUrl = url ?? `${base}assets/gen/manifest.json`;
   let raw: unknown;
@@ -146,20 +235,99 @@ export async function loadArtPack(url?: string): Promise<boolean> {
   const manifest = normalizeManifest(raw);
   if (!manifest) return false;
   const root = manifestUrl.slice(0, manifestUrl.lastIndexOf('/') + 1);
-  await Promise.all([
-    ...Object.entries(manifest.characters).map(async ([key, art]) => {
-      const image = await loadImage(new URL(art.sheet, root).toString());
-      if (!image) return;
-      const width = imageWidth(image);
-      const columns = art.columns ?? Math.max(1, Math.floor(width / art.frameWidth));
-      sheets.set(key, { art, image, columns });
-    }),
-    ...manifest.backgrounds.map(async (bg) => {
-      const image = await loadImage(new URL(bg.src, root).toString());
-      if (image) backgrounds.set(bg.id, image);
-    }),
-  ]);
-  return sheets.size > 0;
+  const jobs: Promise<void>[] = [];
+  const srcOf = (path: string) => joinUrl(root, path);
+  for (const who of manifest.characters) {
+    const anims = new Map<string, LoadedClip>();
+    characters.set(who.piece, anims);
+    characters.set(who.id.toLowerCase(), anims);
+    for (const [name, clip] of Object.entries(who.sheets)) {
+      jobs.push(loadImage(srcOf(clip.path)).then((image) => {
+        if (image) anims.set(name, { clip, image });
+      }));
+    }
+  }
+  for (const bg of manifest.backgrounds) {
+    const row = { land: null as HTMLImageElement | null, portrait: null as HTMLImageElement | null, comedic: bg.comedic };
+    backgrounds.set(bg.id, row);
+    jobs.push(loadImage(srcOf(bg.path)).then((image) => { row.land = image; }));
+    if (bg.portrait) jobs.push(loadImage(srcOf(bg.portrait)).then((image) => { row.portrait = image; }));
+  }
+  for (const [name, clip] of Object.entries(manifest.fx)) {
+    jobs.push(loadImage(srcOf(clip.path)).then((image) => {
+      if (image) fx.set(name, { clip, image });
+    }));
+  }
+  for (const [key, path] of Object.entries(manifest.pieces)) {
+    jobs.push(loadImage(srcOf(path)).then((image) => {
+      if (image) pieces.set(key, image);
+    }));
+  }
+  if (manifest.board) {
+    const art = manifest.board;
+    const slot = { art, frame: null as HTMLImageElement | null, light: null as HTMLImageElement | null, dark: null as HTMLImageElement | null };
+    board = slot;
+    jobs.push(loadImage(srcOf(art.frame)).then((image) => { slot.frame = image; }));
+    jobs.push(loadImage(srcOf(art.light)).then((image) => { slot.light = image; }));
+    jobs.push(loadImage(srcOf(art.dark)).then((image) => { slot.dark = image; }));
+  }
+  await Promise.all(jobs);
+  return characters.size > 0;
+}
+
+function joinUrl(root: string, path: string): string {
+  if (/^https?:\/\//.test(root)) return new URL(path, root).toString();
+  return `${root}${path.replace(/^\//, '')}`;
+}
+
+function loadImage(src: string): Promise<HTMLImageElement | null> {
+  return new Promise((resolve) => {
+    const image = new Image();
+    image.onload = () => resolve(image.naturalWidth > 0 ? image : null);
+    image.onerror = () => resolve(null);
+    image.src = src;
+  });
+}
+
+export function drawStrip(
+  ctx: CanvasRenderingContext2D,
+  image: CanvasImageSource,
+  clip: SheetClip,
+  local: number,
+  x: number,
+  y: number,
+  height: number,
+  flip: boolean,
+  hold: boolean,
+): void {
+  const frame = frameIndex(clip, local, hold);
+  ctx.save();
+  ctx.imageSmoothingEnabled = false;
+  ctx.translate(x, y);
+  if (flip) ctx.scale(-1, 1);
+  const dh = height;
+  const dw = height * (clip.frameW / clip.frameH);
+  const foot = 2 * (dh / clip.frameH);
+  ctx.drawImage(image, frame * clip.frameW, 0, clip.frameW, clip.frameH, -dw / 2, -dh + foot, dw, dh);
+  ctx.restore();
+}
+
+export function frameIndex(clip: SheetClip, local: number, hold: boolean): number {
+  if (hold) return Math.min(2, clip.frames - 1);
+  const index = Math.floor(Math.max(0, local) * clip.fps);
+  if (clip.loop) return index % clip.frames;
+  return Math.min(index, clip.frames - 1);
+}
+
+export function coverImage(ctx: CanvasRenderingContext2D, image: CanvasImageSource, w: number, h: number): void {
+  const iw = imageWidth(image);
+  const ih = imageHeight(image);
+  if (!iw || !ih) return;
+  const scale = Math.max(w / iw, h / ih);
+  const dw = iw * scale;
+  const dh = ih * scale;
+  ctx.imageSmoothingEnabled = false;
+  ctx.drawImage(image, (w - dw) / 2, (h - dh) / 2, dw, dh);
 }
 
 function imageWidth(image: CanvasImageSource): number {
@@ -168,11 +336,8 @@ function imageWidth(image: CanvasImageSource): number {
   return 0;
 }
 
-function loadImage(src: string): Promise<HTMLImageElement | null> {
-  return new Promise((resolve) => {
-    const image = new Image();
-    image.onload = () => resolve(image);
-    image.onerror = () => resolve(null);
-    image.src = src;
-  });
+function imageHeight(image: CanvasImageSource): number {
+  if (image instanceof HTMLImageElement) return image.naturalHeight;
+  if (image instanceof HTMLCanvasElement) return image.height;
+  return 0;
 }

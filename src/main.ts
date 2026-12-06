@@ -5,7 +5,7 @@ import { cloneGame, colorOf, findLegal, inCheck, legalMoves, loadFen, makeMove, 
 import { CUTSCENES, cutsceneById, cutsceneDue, pickCutscene, type Frequency } from './cutscenes';
 import { drawCutscene, startCut, type CutPlay } from './cutscene-view';
 import { drawFight, startFight, type FightPlay } from './fight';
-import { loadArtPack } from './artpack';
+import { loadArtPack, whenArtReady } from './artpack';
 import { selectMusic, blankInput } from './music';
 import { ChessLink } from './net';
 import { freshNet, reduceNet, rolePlays, type NetMessage, type NetState, type Role } from './protocol';
@@ -844,6 +844,7 @@ type Hook = {
   fight: () => void;
   settings: Settings;
   game: () => Game;
+  artReady: () => Promise<boolean>;
 };
 
 const hook: Hook = {
@@ -879,6 +880,7 @@ const hook: Hook = {
   },
   settings,
   game: () => app.game,
+  artReady: whenArtReady,
 };
 
 (window as unknown as { __CA: Hook }).__CA = hook;

@@ -1,6 +1,5 @@
-import { characterByPiece } from './roster';
 import { blitSprite, IDLE_POSE, type Pose } from './sprites';
-import { sheetFor, type LoadedSheet } from './artpack';
+import { clipFor, drawStrip, fxClip } from './artpack';
 
 export type AnimName = 'idle' | 'walk' | 'dash' | 'attack' | 'hit' | 'knockback' | 'victory' | 'emote';
 
@@ -77,12 +76,23 @@ export function frameIndex(act: AnimName, local: number, hold: boolean): number 
   return index;
 }
 
+const SHEET_NAME: Record<AnimName, string> = {
+  idle: 'idle',
+  walk: 'run',
+  dash: 'run',
+  attack: 'attack',
+  hit: 'hit',
+  knockback: 'knockback',
+  victory: 'victory',
+  emote: 'emote',
+};
+
 export function drawActor(
   ctx: CanvasRenderingContext2D,
   piece: string,
   x: number,
   y: number,
-  scale: number,
+  height: number,
   act: AnimName,
   local: number,
   flip: boolean,
@@ -90,50 +100,37 @@ export function drawActor(
   hold: boolean,
 ): void {
   ctx.save();
-  ctx.translate(x | 0, y | 0);
-  if (squash > 0) {
-    const sx = 1 + squash * 0.22;
-    const sy = 1 - squash * 0.28;
-    ctx.scale(sx, sy);
-  }
-  const sheet = sheetFor(lookupKeys(piece));
-  const clipName = act;
-  if (sheet && drawSheet(ctx, sheet, clipName, local, hold, scale, flip)) {
+  ctx.translate(x, y);
+  if (squash > 0) ctx.scale(1 + squash * 0.18, 1 - squash * 0.22);
+  const loaded = clipFor(piece, SHEET_NAME[act]);
+  if (loaded) {
+    drawStrip(ctx, loaded.image, loaded.clip, local, 0, 0, height, flip, hold);
     ctx.restore();
+    if (act === 'attack') drawFx(ctx, 'slash', local, x, y, height, flip, hold);
+    else if (act === 'hit') drawFx(ctx, 'impact', local, x, y, height * 0.8, flip, hold);
     return;
   }
   const frames = FRAMES[act];
   const poseFrame = frames[frameIndex(act, local, hold)] ?? frames[0]!;
-  blitSprite(ctx, piece, 0, 0, scale, poseFrame, flip);
+  blitSprite(ctx, piece, 0, 0, height / 72, poseFrame, flip);
   ctx.restore();
 }
 
-function lookupKeys(piece: string): string[] {
-  const who = characterByPiece(piece);
-  return [piece, piece.toLowerCase(), who.name.toLowerCase()];
-}
-
-function drawSheet(
+export function drawFx(
   ctx: CanvasRenderingContext2D,
-  sheet: LoadedSheet,
-  act: string,
+  name: string,
   local: number,
-  hold: boolean,
-  scale: number,
+  x: number,
+  y: number,
+  height: number,
   flip: boolean,
-): boolean {
-  const clip = sheet.art.animations[act] ?? sheet.art.animations.idle;
-  if (!clip) return false;
-  const frame = hold ? Math.min(1, clip.count - 1) : Math.floor(Math.max(0, local) * clip.fps) % clip.count;
-  const index = clip.start + frame;
-  const col = index % sheet.columns;
-  const row = Math.floor(index / sheet.columns);
-  const fw = sheet.art.frameWidth;
-  const fh = sheet.art.frameHeight;
-  ctx.imageSmoothingEnabled = false;
-  ctx.scale(flip ? -1 : 1, 1);
-  const dh = 72 * scale;
-  const dw = dh * (fw / fh);
-  ctx.drawImage(sheet.image, col * fw, row * fh, fw, fh, -dw / 2, -dh, dw, dh);
-  return true;
+  hold: boolean,
+): void {
+  const loaded = fxClip(name);
+  if (!loaded) return;
+  ctx.save();
+  ctx.globalCompositeOperation = 'lighter';
+  const reach = flip ? -height * 0.28 : height * 0.28;
+  drawStrip(ctx, loaded.image, loaded.clip, local, x + reach, y, height, flip, hold);
+  ctx.restore();
 }

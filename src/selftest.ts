@@ -189,6 +189,7 @@ import { MUSIC_RULES, blankInput, selectMusic } from './music';
 import { CUTSCENES, cutsceneDue, libraryStats, pickCutscene } from './cutscenes';
 import { choreograph, durationOf, fightScript, sampleActor } from './choreo';
 import { normalizeManifest } from './artpack';
+import { readFileSync } from 'node:fs';
 import { mulberry32 } from './rng';
 import { freshNet, reduceNet } from './protocol';
 import { allowImpact } from './safety';
@@ -384,24 +385,20 @@ check('each piece type has four fight choreographies', () => {
   }
 });
 
-check('art manifest normalizes sheet clips', () => {
-  const manifest = normalizeManifest({
-    characters: {
-      Aiko: {
-        sheet: 'aiko.png',
-        frameWidth: 48,
-        frameHeight: 72,
-        animations: {
-          idle: { start: 0, count: 4, fps: 8 },
-          attack: { frames: [12, 15], fps: 12 },
-        },
-      },
-    },
-    backgrounds: [{ id: 'shrine', src: 'shrine.png' }],
-  });
+check('art manifest matches the generated pack', () => {
+  const raw = JSON.parse(readFileSync(new URL('../assets/gen/manifest.json', import.meta.url), 'utf8')) as unknown;
+  const manifest = normalizeManifest(raw);
   assert.ok(manifest);
-  assert.equal(manifest?.characters.aiko?.animations.attack?.count, 4);
-  assert.equal(manifest?.backgrounds[0]?.id, 'shrine');
+  assert.equal(manifest?.characters.length, 12);
+  const aiko = manifest?.characters.find((who) => who.id === 'aiko');
+  assert.equal(aiko?.piece, 'P');
+  assert.equal(aiko?.sheets.run?.frames, 6);
+  assert.equal(aiko?.sheets.attack?.frameW, 128);
+  assert.equal(manifest?.backgrounds.length, 12);
+  assert.ok(manifest?.backgrounds.some((bg) => bg.comedic && bg.portrait));
+  assert.equal(manifest?.fx.slash?.blend, 'lighter');
+  assert.equal(Object.keys(manifest?.pieces ?? {}).length, 12);
+  assert.equal(manifest?.board?.squares.size, 64);
   assert.equal(normalizeManifest({ characters: {} }), null);
 });
 

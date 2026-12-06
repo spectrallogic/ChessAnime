@@ -3,6 +3,7 @@ import { inCheck, kindOf, sqName } from './chess';
 import { drawArena } from './arenas';
 import type { ArenaId } from './roster';
 import { blitSprite, type Pose, IDLE_POSE } from './sprites';
+import { boardArt, pieceImage } from './artpack';
 
 export interface BoardGeom {
   x: number;
@@ -10,18 +11,31 @@ export interface BoardGeom {
   cell: number;
 }
 
+const FRAME_W = 706;
+const FRAME_H = 740;
+const INNER = 512;
+const OFF_X = 92;
+const OFF_Y = 127;
+
 export function layoutBoard(w: number, h: number): BoardGeom {
   const wide = w >= 980;
-  const marginX = wide ? 320 : 16;
-  const marginY = wide ? 28 : 16;
-  const bottom = wide ? 20 : Math.min(240, h * 0.34);
-  const availW = w - marginX - 24;
+  const marginX = wide ? 300 : 6;
+  const marginY = wide ? 8 : 4;
+  const bottom = wide ? 12 : Math.min(210, h * 0.3);
+  const availW = w - marginX - (wide ? 12 : 6);
   const availH = h - marginY - bottom;
-  const cell = Math.max(28, Math.floor(Math.min(availW, availH) / 8));
-  const size = cell * 8;
-  const x = wide ? 28 + Math.max(0, (availW - size) / 2) : (w - size) / 2;
-  const y = marginY + Math.max(0, (availH - size) / 2);
-  return { x, y, cell };
+  const aspect = FRAME_W / FRAME_H;
+  let fw = availW;
+  let fh = fw / aspect;
+  if (fh > availH) {
+    fh = availH;
+    fw = fh * aspect;
+  }
+  const scale = fw / FRAME_W;
+  const cell = (INNER * scale) / 8;
+  const originX = (wide ? 8 : 0) + (w - (wide ? marginX : 0) - fw) / 2;
+  const originY = marginY + Math.max(0, (availH - fh) / 2);
+  return { x: originX + OFF_X * scale, y: originY + OFF_Y * scale, cell };
 }
 
 export function squareAt(geom: BoardGeom, px: number, py: number, flip: boolean): number | null {
@@ -66,10 +80,35 @@ export function drawWorld(ctx: CanvasRenderingContext2D, w: number, h: number, o
     const mag = Math.min(4, opts.shake);
     ctx.translate((Math.random() - 0.5) * mag, (Math.random() - 0.5) * mag);
   }
-  drawFrame(ctx, opts.geom, opts.arena);
-  drawSquares(ctx, opts);
+  const packed = boardArt();
+  if (packed?.frame && packed.light && packed.dark) drawPackedBoard(ctx, opts);
+  else {
+    drawFrame(ctx, opts.geom, opts.arena);
+    drawSquares(ctx, opts);
+  }
   drawPieces(ctx, opts);
   ctx.restore();
+}
+
+function drawPackedBoard(ctx: CanvasRenderingContext2D, opts: DrawOpts): void {
+  const packed = boardArt();
+  if (!packed?.frame || !packed.light || !packed.dark) return;
+  const { geom } = opts;
+  const scale = (geom.cell * 8) / packed.art.squares.size / 8;
+  const ox = geom.x - packed.art.squares.x * scale;
+  const oy = geom.y - packed.art.squares.y * scale;
+  ctx.imageSmoothingEnabled = false;
+  for (let sq = 0; sq < 64; sq++) {
+    const { sx, sy } = screenOf(geom, sq, opts.flip);
+    const darkSq = ((sq & 7) + (sq >> 3)) % 2 === 1;
+    const tile = darkSq ? packed.dark : packed.light;
+    const x = Math.round(geom.x + sx * geom.cell);
+    const y = Math.round(geom.y + sy * geom.cell);
+    const size = Math.ceil(geom.cell);
+    ctx.drawImage(tile, x, y, size, size);
+  }
+  paintSquareMarks(ctx, opts);
+  ctx.drawImage(packed.frame, ox, oy, packed.art.w * scale, packed.art.h * scale);
 }
 
 function drawFrame(ctx: CanvasRenderingContext2D, geom: BoardGeom, arena: ArenaId): void {
@@ -118,6 +157,24 @@ function drawSquares(ctx: CanvasRenderingContext2D, opts: DrawOpts): void {
     // inner texture
     ctx.fillStyle = darkSq ? 'rgba(255,255,255,0.05)' : 'rgba(90,40,40,0.06)';
     for (let i = 4; i < geom.cell; i += 6) ctx.fillRect(x + i, y + 3, 2, 2);
+    if (sy === 7) {
+      ctx.fillStyle = darkSq ? '#f6e6c8' : '#4a2030';
+      ctx.fillText(sqName(sq)[0]!, x + 3, y + geom.cell - Math.max(12, geom.cell * 0.2));
+    }
+    if (sx === 0) {
+      ctx.fillStyle = darkSq ? '#f6e6c8' : '#4a2030';
+      ctx.fillText(sqName(sq)[1]!, x + 3, y + 2);
+    }
+  }
+  paintSquareMarks(ctx, opts);
+}
+
+function paintSquareMarks(ctx: CanvasRenderingContext2D, opts: DrawOpts): void {
+  const { geom, game, flip, selected, legal, lastFrom, lastTo, reduce, time } = opts;
+  for (let sq = 0; sq < 64; sq++) {
+    const { sx, sy } = screenOf(geom, sq, flip);
+    const x = geom.x + sx * geom.cell;
+    const y = geom.y + sy * geom.cell;
     if (sq === lastFrom || sq === lastTo) {
       ctx.fillStyle = 'rgba(255, 214, 120, 0.38)';
       ctx.fillRect(x, y, geom.cell, geom.cell);
@@ -132,14 +189,6 @@ function drawSquares(ctx: CanvasRenderingContext2D, opts: DrawOpts): void {
       ctx.strokeStyle = `rgba(255, 196, 96, ${pulse})`;
       ctx.lineWidth = 3;
       ctx.strokeRect(x + 3, y + 3, geom.cell - 6, geom.cell - 6);
-    }
-    if (sy === 7) {
-      ctx.fillStyle = darkSq ? '#f6e6c8' : '#4a2030';
-      ctx.fillText(sqName(sq)[0]!, x + 3, y + geom.cell - Math.max(12, geom.cell * 0.2));
-    }
-    if (sx === 0) {
-      ctx.fillStyle = darkSq ? '#f6e6c8' : '#4a2030';
-      ctx.fillText(sqName(sq)[1]!, x + 3, y + 2);
     }
   }
   for (const m of legal) {
@@ -193,13 +242,20 @@ function drawPieces(ctx: CanvasRenderingContext2D, opts: DrawOpts): void {
   items.sort((a, b) => a.sy - b.sy || a.sq - b.sq);
   for (const item of items) {
     const black = item.piece === item.piece.toLowerCase();
+    const tile = pieceImage(item.piece);
     ctx.save();
-    if (item.pose.squash) {
-      ctx.translate(item.x, item.y);
-      ctx.scale(1.08, 0.9);
-      ctx.translate(-item.x, -item.y);
+    ctx.imageSmoothingEnabled = false;
+    if (tile) {
+      const size = Math.round(geom.cell * 0.92);
+      ctx.drawImage(tile, Math.round(item.x - size / 2), Math.round(item.y - size + 2), size, size);
+    } else {
+      if (item.pose.squash) {
+        ctx.translate(item.x, item.y);
+        ctx.scale(1.08, 0.9);
+        ctx.translate(-item.x, -item.y);
+      }
+      blitSprite(ctx, item.piece, item.x, item.y, scale, item.pose, black);
     }
-    blitSprite(ctx, item.piece, item.x, item.y, scale, item.pose, black);
     ctx.restore();
   }
 }

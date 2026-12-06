@@ -1,7 +1,7 @@
 import type { ArenaId } from './roster';
 import { characterByPiece } from './roster';
 import { drawArena } from './arenas';
-import { backgroundFor } from './artpack';
+import { backdropFor, comedicBackdrop, coverImage } from './artpack';
 import { drawActor } from './anim';
 import { beatsFor, cameraAt, durationOf, sampleActor, type Beat } from './choreo';
 import type { Cutscene } from './cutscenes';
@@ -53,43 +53,38 @@ export function drawCutscene(
   spawnFor(play, beats, elapsed, w, h, reduce);
   stepParticles(play.pool, dt);
 
-  const zoom = reduce ? 1 : cam.zoom + cam.punch;
+  const zoom = reduce ? 1 : Math.min(1.12, cam.zoom + cam.punch);
   const shake = reduce ? 0 : cam.shake;
-  const floorY = h * 0.64;
-  const scale = Math.max(3, Math.min(6, Math.floor(w / 110)));
+  const floorY = h * 0.72;
+  const height = Math.max(120, Math.min(h * 0.46, w * 0.42));
   const left = sampleActor(beats, 0, elapsed);
   const right = sampleActor(beats, 1, elapsed);
+  const portrait = h > w;
 
   ctx.save();
   ctx.fillStyle = '#14102a';
   ctx.fillRect(0, 0, w, h);
-  ctx.translate(w / 2, floorY);
+  ctx.translate(w / 2, h / 2);
   if (!reduce && shake > 0) {
     ctx.translate(Math.sin(now * 0.05) * shake, Math.cos(now * 0.04) * shake * 0.6);
   }
   ctx.scale(zoom, zoom);
-  ctx.translate(-w / 2, -floorY);
-  const bg = backgroundFor(arena);
-  if (bg) ctx.drawImage(bg, 0, 0, w, h);
-  else drawArena(ctx, w, h, arena, now / 1000, reduce);
-  if (!reduce && cam.lines) drawSpeedLines(ctx, w, h, elapsed, 0.45);
-  ctx.fillStyle = 'rgba(20, 12, 24, 0.35)';
-  ctx.fillRect(0, floorY, w, h - floorY);
-  ctx.fillStyle = '#f0d090';
-  ctx.fillRect(0, floorY, w, 3);
-  const margin = (scale * 30) / w;
+  ctx.translate(-w / 2, -h / 2);
+  paintBackdrop(ctx, w, h, arena, portrait, play.scene.humor, play.scene.id, now, reduce);
+  if (!reduce && cam.lines) drawSpeedLines(ctx, w, h, elapsed, 0.35);
+  const margin = (height * 0.46) / w;
   const clampX = (x: number) => Math.min(1 - margin, Math.max(margin, x));
   const lx = clampX(left.x) * w;
   const rx = clampX(right.x) * w;
-  const ly = floorY - left.hop * h * 0.34;
-  const ry = floorY - right.hop * h * 0.34;
+  const ly = floorY - left.hop * h * 0.22;
+  const ry = floorY - right.hop * h * 0.22;
   const squash = (value: number) => (reduce ? 0 : value);
   if (ly <= ry) {
-    drawActor(ctx, play.whitePiece, lx, ly, scale, left.act, left.local, lx > rx, squash(left.squash), left.hold);
-    drawActor(ctx, play.blackPiece, rx, ry, scale, right.act, right.local, rx > lx, squash(right.squash), right.hold);
+    drawActor(ctx, play.whitePiece, lx, ly, height, left.act, left.local, lx > rx, squash(left.squash), left.hold);
+    drawActor(ctx, play.blackPiece, rx, ry, height, right.act, right.local, rx > lx, squash(right.squash), right.hold);
   } else {
-    drawActor(ctx, play.blackPiece, rx, ry, scale, right.act, right.local, rx > lx, squash(right.squash), right.hold);
-    drawActor(ctx, play.whitePiece, lx, ly, scale, left.act, left.local, lx > rx, squash(left.squash), left.hold);
+    drawActor(ctx, play.blackPiece, rx, ry, height, right.act, right.local, rx > lx, squash(right.squash), right.hold);
+    drawActor(ctx, play.whitePiece, lx, ly, height, left.act, left.local, lx > rx, squash(left.squash), left.hold);
   }
   if (!reduce) drawParticles(ctx, play.pool);
   ctx.restore();
@@ -101,9 +96,38 @@ export function drawCutscene(
   return { done, advanced: done };
 }
 
+const ARENA_BG: Record<string, string> = {
+  shrine: 'shrine',
+  nave: 'cathedral',
+  dojo: 'dojo',
+  abyss: 'abyss',
+  bamboo: 'bamboo',
+};
+
+function paintBackdrop(
+  ctx: CanvasRenderingContext2D,
+  w: number,
+  h: number,
+  arena: ArenaId,
+  portrait: boolean,
+  humor: boolean,
+  id: string,
+  now: number,
+  reduce: boolean,
+): void {
+  let pick = 0;
+  for (let i = 0; i < id.length; i++) pick = (pick + id.charCodeAt(i)) % 97;
+  const image = humor ? comedicBackdrop(portrait, pick) : backdropFor(ARENA_BG[arena] ?? 'shrine', portrait);
+  if (image) {
+    coverImage(ctx, image, w, h);
+    return;
+  }
+  drawArena(ctx, w, h, arena, now / 1000, reduce);
+}
+
 function spawnFor(play: CutPlay, beats: Beat[], elapsed: number, w: number, h: number, reduce: boolean): void {
   if (reduce) return;
-  const floorY = h * 0.64;
+  const floorY = h * 0.72;
   for (let i = 0; i < beats.length; i++) {
     const beat = beats[i]!;
     if (play.spawned[i]) continue;
