@@ -2,7 +2,7 @@
 
 **[Play now](https://spectrallogic.github.io/ChessAnime/)**
 
-A browser chess game with anime pixel-art pieces, parallax arenas, capture fights, comic cutscenes, and music that follows the board. No install. No account.
+A browser chess game with anime pixel-art pieces, parallax arenas, capture duels, and music that follows the board. No install. No account.
 
 It sits next to the rest of the owner's games on [spectrallogic.github.io](https://spectrallogic.github.io/).
 
@@ -37,7 +37,7 @@ Clocks, when you turn them on, are 10 minutes. Online clocks are shown on each d
 | Move | Click a piece, then a square |
 | Promote | Pick the character. Queen, rook, bishop, or knight |
 | Undo | Button, or `U`, in CPU and pass-and-play |
-| Skip a fight or cutscene | Skip button, or `Esc` |
+| Skip a duel | Skip button, click, tap, or any key |
 | Leave a game | Menu, or `Esc` when nothing is playing |
 | Draw / resign | Buttons on the side panel |
 
@@ -141,141 +141,27 @@ Motifs, and the public-domain ideas they nod at:
 
 ## Cutscenes
 
-On the normal setting a cutscene plays about every 3 or 4 moves. Often is every other move. Rare is about every 10 to 13. Off is off. Skip is always there. Discovered scenes are stored in this browser and listed in the gallery, discovered ones first.
+A duel plays for the move that just happened: a capture, a check, castling, or a promotion. Quiet moves do not open a scene, and they do not use up the gap, so the next capture is not skipped just because the moves before it were calm.
 
-Each scene is a choreography: the lines stay in `src/cutscenes.ts`, and `src/choreo.ts` turns every scene into a beat list so both characters move for the whole scene. Humorous scenes add pratfalls, double-takes, and squash. Capture fights use four choreographies per piece type. Character sheets, backgrounds, FX, piece tiles, and the board frame live in `assets/gen/` and are named by `assets/gen/manifest.json`. Strips face right and are flipped for the other side. Slash and impact FX draw with a lighter blend. A missing file keeps the built-in sprite. Weights are common 10, uncommon 6, rare 3.8, and a scene that matches the position is boosted. Across a few hundred simulated games, the typical rare scene shows up about once every 15 games, inside the "about once every 10–20 games" band, so the gallery keeps growing.
+The cutscene setting is the minimum gap. Often waits at least 2 plies, normal about 3 or 4, rare about 10 to 13, and off never plays. Click, tap, or any key skips. Reduce flashing starts off. Turn it on to drop shake, speed lines, flashes, and impact frames. The duel still plays.
 
-The library has 125 scenes. More than half are the rare tier. A bit over half are jokes: rice balls, formal complaints, peekaboo kings, a pawn that wants a receipt. The rest are straight anime drama. No gore.
+A capture opens on the versus background, then cuts to an arena:
 
-### Cutscene list
+1. Portraits slide in with the piece types and the character names. White stands on the dawn side, black on the night side. The card reads `PAWN vs QUEEN`.
+2. The banner names the move: `WHITE PAWN takes BLACK QUEEN`, the SAN (`exd5`), and the squares (`e4 to d5`).
+3. Full-body poses fight. The attacker lunges, the defender reels, with hits, flashes, speed lines, screen shake, and a short impact frame. Feet share one floor line.
+4. The attacker wins, because the capture already happened. The finisher is `K.O.` Check adds `CHECK`. Checkmate finishes on `CHECKMATE`.
 
-| Scene | Rarity | Humor | Tags |
-| --- | --- | --- | --- |
-| The First Bell | common | yes | opening |
-| Sorry, The Spear | common | yes | opening |
-| Tea Before Tactics | common | yes | opening |
-| The Map Was Upside Down | common | yes | opening |
-| Unsolicited Scroll | common | yes |  |
-| Stretch Break | common | yes |  |
-| Emergency Rice Ball | common | yes |  |
-| The Moon Has Notes | common |  |  |
-| King to the Corner | common |  | castle |
-| Huddle | common | yes |  |
-| Petal Drift | common |  |  |
-| How Many Candles | common | yes |  |
-| Ink on the Gloves | common | yes |  |
-| Soft Cheer | common |  |  |
-| Warm Up | common | yes | opening |
-| Rival Stare | common |  |  |
-| Field Notebook | common | yes |  |
-| The Gate Opens | common |  | castle |
-| First Step | common |  | opening |
-| Crowd Whispers | common |  |  |
-| Banner Wave | common |  |  |
-| Lucky Ofuda | common | yes |  |
-| Soft Drums | common |  |  |
-| Check Bell | common |  | check |
-| A Bow, Then the Blow | uncommon |  | capture |
-| Two Plates, One Fork | uncommon | yes | fork |
-| Lantern on the Altar | uncommon |  | sacrifice |
-| Curtain Aside | uncommon |  | discovered |
-| Castle Toast | uncommon | yes | castle |
-| Recital | uncommon |  | opening |
-| Thin Clock | uncommon |  | time |
-| Sideways, Excuse Me | uncommon | yes | enPassant |
-| Pawn, On Purpose | uncommon | yes | gambit, opening |
-| The Door Sticks | uncommon |  | backRank |
-| Loose Change | uncommon | yes | hanging |
-| Two Horizons | uncommon |  | oppositeCastle |
-| Threadbare | uncommon |  | fifty |
-| This Again | uncommon | yes | repetition |
-| Queens, Watching | uncommon |  | queens |
-| Small Talk | uncommon |  | minorEnd |
-| The Smug Knight | uncommon | yes | outpost |
-| Known Verse | uncommon |  | opening |
-| Two Bells | uncommon |  | doubleCheck |
-| Quiet Chapter | uncommon |  | quiet |
-| Clouds Gather | uncommon |  | midgame |
-| Dawn Chorus | common |  | white |
-| Velvet House | common |  | black |
-| Winner Takes Lunch | rare | yes | capture |
-| Peekaboo | rare | yes | kingDance, shuffle |
-| Bonk With The Fan | rare | yes | capture |
-| KO By Rice Ball | rare | yes | capture |
-| The Hat Toss | rare | yes | capture |
-| Cape Physics | rare | yes | capture |
-| Monocle Fog | rare | yes | capture |
-| Candle Sneeze | rare | yes | check |
-| Fox Commentary | rare | yes | development |
-| Charm Stuck to the Forehead | rare | yes | pin |
-| Shield Versus Doorway | rare | yes | castle |
-| Not the Queen?! | rare | yes | underPromo, promotion |
-| The Spotlight | rare |  | mateInOne, check |
-| One Crown | rare |  | loneKingDanger, loneKing |
-| Tea for Three | rare | yes | royalFork, fork |
-| Check, Check, Yawn | rare | yes | perpetual, check |
-| Sand in the Lantern | rare |  | time |
-| Chorus Returns | rare |  | comeback |
-| En Passant Apology Card | rare | yes | enPassant, capture |
-| Instant Ballad | rare | yes | blunder |
-| Pen Pals | rare | yes | oppositeCastle |
-| The Pawn Wants a Receipt | rare | yes | gambit |
-| Knock Knock | rare |  | backRank |
-| Scarf of Vulnerability | rare | yes | hanging |
-| Passed Pawn Fanclub | rare | yes | passedPawn |
-| Picnic at Move Forty | rare | yes | fifty |
-| Encore | rare | yes | repetition, shuffle |
-| Rent Is Due | rare | yes | outpost |
-| Lullaby for Minors | rare |  | minorEnd |
-| Rooks Invent Elevator Music | rare | yes | rookEnd, quiet |
-| One-Line Poem | rare |  | check |
-| Storm Chain | rare |  | capture |
-| It Is Happening | rare |  | queenPromo, promotion |
-| Lullaby Behind the Pawns | rare |  | castle |
-| First Lantern Down | rare |  | firstBlood, capture |
-| Muzak With a Wig | rare | yes | shuffle, quiet |
-| Moonlit Hunt | rare |  | kingHunt, check |
-| Gasp in Unison | rare |  | discovered, check |
-| Today's Specials | rare | yes | fork |
-| Living Statue | rare |  | pin |
-| After You, Your Majesty | rare | yes | skewer |
-| Comeback Bento | rare | yes | comeback |
-| Stars of Regret | rare | yes | blunder, capture |
-| Soft Scary | rare |  | loneKingDanger |
-| Last Caption | rare |  | checkmate |
-| The Bow That Draws | rare | yes | stalemate |
-| Not Enough For a Fight | rare | yes | insufficient |
-| Third Time Is a Bow | rare | yes | repetition |
-| Accepted | rare |  | sacrifice, capture |
-| Duet | rare |  | doubleCheck, check |
-| Pie on Both Wings | rare | yes | oppositeCastle |
-| Crowd, Quietly Losing It | rare |  | queenPromo |
-| Knight Party | rare | yes | underPromo |
-| Hold Music | rare | yes | quiet, shuffle |
-| Fan of Warning | uncommon | yes | check |
-| Constellation | uncommon |  | capture |
-| Both Houses Bow | common | yes | opening, white, black |
-| Fork With a Sorry | rare | yes | fork, capture |
-| Picnic Under a Pin | rare | yes | pin |
-| The Offered Note | rare |  | sacrifice |
-| Lanterns Relit | rare |  | comeback |
-| Caption: Oh No | rare | yes | blunder |
-| Hurry, But Pretty | uncommon |  | time |
-| Lullaby for a Lone King | rare |  | loneKingDanger |
-| Whispered Ending | rare |  | mateInOne |
-| One More Peek | rare | yes | kingDance |
-| Star Exit | common |  | capture |
-| Ribbon on the King | uncommon |  | check |
-| Friends in the Corner | common | yes | castle |
-| Firefly Overture | common |  | opening |
-| Koi Pond Theory | uncommon |  | quiet |
-| Endgame Bow | uncommon |  | endgame |
-| Laugh in the Middlegame | rare | yes | midgame |
-| Exit, Stage Star | rare | yes | capture |
-| Back and Forth | rare | yes | shuffle, kingDance |
-| Build the Chorus | rare |  | capture |
-| The Hall Goes Quiet | rare |  | loneKing |
-| OMG, Coronation | rare |  | queenPromo, promotion |
+Special moves:
+
+- **En passant.** The same duel, tagged `EN PASSANT`, pawn against pawn.
+- **Promotion.** The pawn powers up into the new piece. A capture-promotion fights as the pawn, then transforms before the finisher.
+- **Check.** The checking piece confronts the king. On a plain check the king staggers and stays up. On mate the king falls.
+- **Castling.** The king and rook step in together. `WHITE CASTLES KINGSIDE`, `O-O`. Nobody is knocked out.
+
+Fighter art lives in `assets/gen/fighters/`. Each of the 12 fighters (white and black, pawn through king) has `portrait`, `idle`, `attack`, `hit`, and `ko`. Portraits are 384×384 busts. The other poses are 320×320, feet 4 pixels above the bottom, anchored bottom-center. White faces right. Black faces left. Backgrounds are 1280×720: `bg_versus.png`, `bg_arena_throne.png`, `bg_arena_board.png`, `bg_arena_rooftop.png`. A missing file falls back to a procedural piece fighter.
+
+The gallery remembers matchups seen in this browser.
 
 ## Develop
 
@@ -286,7 +172,7 @@ npm run dev
 npm run build
 ```
 
-`npm test` runs the rules (perft on the start position, Kiwipete, and the standard promotion and endgame positions), game-end detection, the music mixer, cutscene counts and rarity, and the online message reducer. The production build is `tsc` plus Vite.
+`npm test` runs the rules (perft on the start position, Kiwipete, and the standard promotion and endgame positions), game-end detection, the music mixer, move-driven duels, and the online message reducer. The production build is `tsc` plus Vite.
 
 ## Deploy
 

@@ -1,4 +1,8 @@
-/** Data-driven cutscene library. Add a block under RAW and it shows up in the gallery. */
+/**
+ * Archived panel library. The live game does not play these.
+ * Captures, checks, castles, and promotions use the move-driven duel in duel.ts.
+ * cutsceneDue still decides how often a duel is allowed.
+ */
 
 export type Rarity = 'common' | 'uncommon' | 'rare';
 export type Frequency = 'often' | 'normal' | 'rare' | 'off';

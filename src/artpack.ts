@@ -55,7 +55,7 @@ const characters = new Map<string, Map<string, LoadedClip>>();
 const backgrounds = new Map<string, { land: HTMLImageElement | null; portrait: HTMLImageElement | null; comedic: boolean }>();
 const fx = new Map<string, LoadedClip>();
 const pieces = new Map<string, HTMLImageElement>();
-let board: { art: BoardArt; frame: HTMLImageElement | null; light: HTMLImageElement | null; dark: HTMLImageElement | null } | null = null;
+let board: { art: BoardArt; frame: HTMLImageElement | null; light: HTMLImageElement | null; dark: CanvasImageSource | null } | null = null;
 let ready: Promise<boolean> = Promise.resolve(false);
 
 export function whenArtReady(): Promise<boolean> {
@@ -265,14 +265,55 @@ async function load(url?: string): Promise<boolean> {
   }
   if (manifest.board) {
     const art = manifest.board;
-    const slot = { art, frame: null as HTMLImageElement | null, light: null as HTMLImageElement | null, dark: null as HTMLImageElement | null };
+    const slot = { art, frame: null as HTMLImageElement | null, light: null as HTMLImageElement | null, dark: null as CanvasImageSource | null };
     board = slot;
     jobs.push(loadImage(srcOf(art.frame)).then((image) => { slot.frame = image; }));
     jobs.push(loadImage(srcOf(art.light)).then((image) => { slot.light = image; }));
-    jobs.push(loadImage(srcOf(art.dark)).then((image) => { slot.dark = image; }));
+    jobs.push(loadImage(srcOf(art.dark)).then((image) => { slot.dark = image ? bakeWarmTile(image) : null; }));
   }
   await Promise.all(jobs);
   return characters.size > 0;
+}
+
+/**
+ * Lift a near-black indigo square into a warm rosewood so black pieces stay readable.
+ * Keeps the texture's variation. Operates on RGBA bytes in place.
+ */
+export function warmDarkPixels(data: Uint8ClampedArray): void {
+  for (let i = 0; i < data.length; i += 4) {
+    const a = data[i + 3] ?? 0;
+    if (a === 0) continue;
+    const r = data[i] ?? 0;
+    const g = data[i + 1] ?? 0;
+    const b = data[i + 2] ?? 0;
+    const y = 0.3 * r + 0.5 * g + 0.2 * b;
+    const t = Math.min(1, y / 160);
+    const lift = 82 + t * 88;
+    const vary = (y - 38) * 0.28;
+    const base = Math.min(156, lift + vary);
+    data[i] = clampByte(base * 1.08 + 10);
+    data[i + 1] = clampByte(base * 0.62 + 6);
+    data[i + 2] = clampByte(base * 0.52 + 2);
+  }
+}
+
+function clampByte(n: number): number {
+  return Math.max(0, Math.min(255, Math.round(n)));
+}
+
+function bakeWarmTile(image: HTMLImageElement): CanvasImageSource {
+  if (typeof document === 'undefined') return image;
+  const canvas = document.createElement('canvas');
+  canvas.width = image.naturalWidth || image.width;
+  canvas.height = image.naturalHeight || image.height;
+  const ctx = canvas.getContext('2d', { willReadFrequently: true });
+  if (!ctx || canvas.width < 1 || canvas.height < 1) return image;
+  ctx.imageSmoothingEnabled = false;
+  ctx.drawImage(image, 0, 0);
+  const pixels = ctx.getImageData(0, 0, canvas.width, canvas.height);
+  warmDarkPixels(pixels.data);
+  ctx.putImageData(pixels, 0, 0);
+  return canvas;
 }
 
 function joinUrl(root: string, path: string): string {
