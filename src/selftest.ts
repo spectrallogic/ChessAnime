@@ -187,6 +187,9 @@ check('check is reported', () => {
 import { search } from './ai';
 import { MUSIC_RULES, blankInput, selectMusic } from './music';
 import { CUTSCENES, cutsceneDue, libraryStats, pickCutscene } from './cutscenes';
+import { briefFromFacts, duelCopy, duelDuration, shouldPlayDuel, type MoveFacts } from './duel';
+import { FIGHTER_SPEC, fighterAssetPaths } from './fighters';
+import { warmDarkPixels } from './artpack';
 import { choreograph, durationOf, fightScript, sampleActor } from './choreo';
 import { normalizeManifest } from './artpack';
 import { readFileSync } from 'node:fs';
@@ -409,6 +412,119 @@ check('every piece has four fight styles', () => {
     const kinds = new Set(c.styles.map((s) => s.kind));
     assert.ok(kinds.has('rush') && kinds.has('arc') && kinds.has('leap') && kinds.has('gag'), c.name);
   }
+});
+
+check('duels follow the move and stay inside 3 to 6 seconds', () => {
+  const pawnQueen = briefFromFacts({
+    san: 'exd5', fromSq: 'e4', toSq: 'd5', mover: 'P', defender: 'q', become: null,
+    enPassant: false, castle: null, check: false, mate: false,
+  });
+  assert.ok(pawnQueen);
+  assert.equal(pawnQueen?.id, 'cap:P:q');
+  const copy = duelCopy(pawnQueen!);
+  assert.equal(copy.versus, 'PAWN vs QUEEN');
+  assert.equal(copy.banner, 'WHITE PAWN takes BLACK QUEEN');
+  assert.equal(copy.notation, 'exd5');
+  assert.equal(copy.squares, 'e4 to d5');
+  assert.ok(copy.duration >= 3 && copy.duration <= 6);
+
+  const ep = briefFromFacts({
+    san: 'exd6', fromSq: 'e5', toSq: 'd6', mover: 'P', defender: 'p', become: null,
+    enPassant: true, castle: null, check: false, mate: false,
+  })!;
+  assert.equal(duelCopy(ep).tag, 'EN PASSANT');
+  assert.match(duelCopy(ep).banner, /WHITE PAWN takes BLACK PAWN/);
+
+  const promo = briefFromFacts({
+    san: 'e8=Q', fromSq: 'e7', toSq: 'e8', mover: 'P', defender: null, become: 'Q',
+    enPassant: false, castle: null, check: false, mate: false,
+  })!;
+  assert.equal(promo.kind, 'promo');
+  assert.match(duelCopy(promo).banner, /promotes to QUEEN/);
+  assert.equal(duelCopy(promo).finisher, 'PROMOTED');
+
+  const capPromo = briefFromFacts({
+    san: 'exd8=Q', fromSq: 'e7', toSq: 'd8', mover: 'P', defender: 'n', become: 'Q',
+    enPassant: false, castle: null, check: true, mate: false,
+  })!;
+  assert.equal(capPromo.kind, 'capture');
+  assert.match(duelCopy(capPromo).tag, /PROMOTES TO QUEEN/);
+
+  const castle = briefFromFacts({
+    san: 'O-O', fromSq: 'e1', toSq: 'g1', mover: 'K', defender: null, become: null,
+    enPassant: false, castle: 'K', check: false, mate: false,
+  })!;
+  assert.equal(castle.kind, 'castle');
+  assert.equal(duelCopy(castle).banner, 'WHITE CASTLES KINGSIDE');
+  assert.equal(duelCopy(castle).notation, 'O-O');
+
+  const mate = briefFromFacts({
+    san: 'Qxf7#', fromSq: 'h5', toSq: 'f7', mover: 'Q', defender: 'p', become: null,
+    enPassant: false, castle: null, check: true, mate: true,
+  })!;
+  assert.equal(duelCopy(mate).finisher, 'CHECKMATE');
+
+  const check = briefFromFacts({
+    san: 'Nf6+', fromSq: 'g4', toSq: 'f6', mover: 'N', defender: null, become: null,
+    enPassant: false, castle: null, check: true, mate: false,
+  })!;
+  assert.equal(check.kind, 'check');
+  assert.equal(duelCopy(check).finisher, 'CHECK');
+  assert.match(duelCopy(check).banner, /WHITE KNIGHT checks BLACK KING/);
+
+  const quiet = briefFromFacts({
+    san: 'e4', fromSq: 'e2', toSq: 'e4', mover: 'P', defender: null, become: null,
+    enPassant: false, castle: null, check: false, mate: false,
+  });
+  assert.equal(quiet, null);
+
+  for (const brief of [pawnQueen!, ep, promo, castle, mate, check]) {
+    const seconds = duelDuration(brief);
+    assert.ok(seconds >= 3 && seconds <= 6, `${brief.id} ${seconds}`);
+  }
+
+  const facts: MoveFacts = {
+    san: 'exd5', fromSq: 'e4', toSq: 'd5', mover: 'P', defender: 'q', become: null,
+    enPassant: false, castle: null, check: false, mate: false,
+  };
+  assert.equal(shouldPlayDuel({ frequency: 'off', ply: 8, lastPly: 0, rng: () => 0, facts }), null);
+  assert.equal(shouldPlayDuel({ frequency: 'normal', ply: 2, lastPly: 0, rng: () => 0, facts }), null);
+  assert.ok(shouldPlayDuel({ frequency: 'normal', ply: 4, lastPly: 0, rng: () => 0, facts }));
+  assert.equal(shouldPlayDuel({
+    frequency: 'often', ply: 6, lastPly: 0, rng: () => 0,
+    facts: { ...facts, san: 'e4', defender: null, fromSq: 'e2', toSq: 'e4' },
+  }), null);
+});
+
+check('fighter pack matches the drop-in contract', () => {
+  const paths = fighterAssetPaths();
+  assert.equal(paths.length, 60);
+  assert.ok(paths.includes('assets/gen/fighters/white_pawn_portrait.png'));
+  assert.ok(paths.includes('assets/gen/fighters/black_queen_ko.png'));
+  assert.equal(FIGHTER_SPEC.portrait.width, 384);
+  assert.equal(FIGHTER_SPEC.portrait.height, 384);
+  assert.equal(FIGHTER_SPEC.pose.width, 320);
+  assert.equal(FIGHTER_SPEC.pose.height, 320);
+  for (const rel of paths) {
+    const file = new URL(`../${rel}`, import.meta.url);
+    const buf = readFileSync(file);
+    assert.equal(buf.readUInt32BE(16), rel.endsWith('_portrait.png') ? 384 : 320, rel);
+    assert.equal(buf.readUInt32BE(20), rel.endsWith('_portrait.png') ? 384 : 320, rel);
+  }
+  for (const bg of ['bg_versus.png', 'bg_arena_throne.png', 'bg_arena_board.png', 'bg_arena_rooftop.png']) {
+    const buf = readFileSync(new URL(`../assets/gen/fighters/${bg}`, import.meta.url));
+    assert.equal(buf.readUInt32BE(16), 1280, bg);
+    assert.equal(buf.readUInt32BE(20), 720, bg);
+  }
+});
+
+check('dark squares warm up so they are not black', () => {
+  const data = new Uint8ClampedArray([8, 4, 17, 255, 144, 127, 143, 255]);
+  warmDarkPixels(data);
+  assert.ok(data[0]! > 70, `lifted red ${data[0]}`);
+  assert.ok(data[0]! > data[2]!, 'warm, more red than blue');
+  assert.ok(data[0]! < 210, 'still a dark square');
+  assert.equal(data[3], 255);
 });
 
 console.log(`\n${passed} checks passed`);

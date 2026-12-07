@@ -24,14 +24,18 @@ function mulberry32(seed: number): () => number {
 
 self.onmessage = (event: MessageEvent<ThinkRequest>) => {
   const msg = event.data;
-  const game = newGame();
-  playUcis(game, msg.ucis);
-  const result = search(game, {
-    depth: msg.depth,
-    ms: msg.ms,
-    randomness: msg.randomness,
-    blunder: msg.blunder,
-    rnd: mulberry32(msg.seed || 1),
-  });
-  self.postMessage({ id: msg.id, uci: result.uci, score: result.score, depth: result.depth });
+  try {
+    const game = newGame();
+    playUcis(game, msg.ucis);
+    const result = search(game, {
+      depth: msg.depth,
+      ms: msg.ms,
+      randomness: msg.randomness,
+      blunder: msg.blunder,
+      rnd: mulberry32(msg.seed || 1),
+    });
+    self.postMessage({ id: msg.id, uci: result.uci, score: result.score, depth: result.depth });
+  } catch {
+    self.postMessage({ id: msg.id, uci: '', score: 0, depth: 0 });
+  }
 };

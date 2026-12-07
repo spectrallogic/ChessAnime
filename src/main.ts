@@ -1,10 +1,10 @@
 import './style.css';
 import { LEVELS, levelById, type LevelId } from './ai';
 import { drawArena } from './arenas';
-import { cloneGame, colorOf, findLegal, inCheck, legalMoves, loadFen, makeMove, moveUci, newGame, playUcis, status, toSan, unmakeMove, type Game, type Move, type Status } from './chess';
-import { CUTSCENES, cutsceneById, cutsceneDue, pickCutscene, type Frequency } from './cutscenes';
-import { drawCutscene, startCut, type CutPlay } from './cutscene-view';
-import { drawFight, startFight, type FightPlay } from './fight';
+import { cloneGame, colorOf, findLegal, inCheck, legalMoves, loadFen, makeMove, moveUci, newGame, parseSq, playUcis, sqName, status, toSan, unmakeMove, type Game, type Move, type Status } from './chess';
+import { type Frequency } from './cutscenes';
+import { demoBrief, drawDuel, galleryBrief, galleryCatalog, shouldPlayDuel, startDuel, type DuelPlay, type MoveFacts } from './duel';
+import { loadFighters, whenFightersReady } from './fighters';
 import { loadArtPack, whenArtReady } from './artpack';
 import { selectMusic, blankInput } from './music';
 import { ChessLink } from './net';
@@ -26,6 +26,7 @@ interface Anim {
   t: number;
   defender: string | null;
   move: Move;
+  san: string;
 }
 
 const canvas = document.querySelector<HTMLCanvasElement>('#stage')!;
@@ -52,8 +53,7 @@ const app = {
   selected: null as number | null,
   legal: [] as Move[],
   anim: null as Anim | null,
-  fight: null as FightPlay | null,
-  cut: null as CutPlay | null,
+  duel: null as DuelPlay | null,
   promote: null as Move[] | null,
   result: '',
   banner: 'Calm classical',
@@ -95,7 +95,7 @@ function boardFlip(): boolean {
 }
 
 function myTurn(): boolean {
-  if (app.result || app.fight || app.cut || app.promote || app.anim) return false;
+  if (app.result || app.duel || app.promote || app.anim) return false;
   const st = status(app.game);
   if (st.kind !== 'play' && st.kind !== 'check') return false;
   if (app.mode === 'local') return true;
@@ -131,8 +131,7 @@ function freshGame(): void {
   app.selected = null;
   app.legal = [];
   app.anim = null;
-  app.fight = null;
-  app.cut = null;
+  app.duel = null;
   app.promote = null;
   app.result = '';
   app.lastCut = 0;
@@ -170,7 +169,7 @@ function commit(move: Move, broadcast: boolean): void {
   app.promote = null;
   app.lastFrom = move.from;
   app.lastTo = move.to;
-  app.anim = { from: move.from, to: move.to, t: 0, defender, move };
+  app.anim = { from: move.from, to: move.to, t: 0, defender, move, san };
   const reading = analyze(before, app.game, move, clockSnap());
   app.reading = reading;
   const mix = selectMusic(reading.music);
@@ -196,12 +195,7 @@ function onAnimDone(): void {
   const anim = app.anim;
   app.anim = null;
   if (!anim) return;
-  const attacker = app.game.board[anim.to];
-  if (anim.defender && attacker) {
-    app.fight = startFight(attacker, anim.defender, app.rng, performance.now());
-    markUi();
-    return;
-  }
+  if (maybeDuel(anim)) return;
   afterHit();
 }
 
@@ -215,23 +209,40 @@ function afterHit(): void {
     markUi();
     return;
   }
-  if (maybeCutscene()) return;
   if (app.mode === 'cpu' && app.game.turn !== app.human) askCpu();
 }
 
-function maybeCutscene(): boolean {
-  const ply = app.game.ucis.length;
-  if (!cutsceneDue({ frequency: settings.frequency, ply, lastPly: app.lastCut, rng: app.rng })) return false;
-  const flags = app.reading?.flags ?? ['story'];
-  const scene = pickCutscene(flags, app.rng, app.recent);
-  app.recent.push(scene.id);
-  if (app.recent.length > 8) app.recent.shift();
-  remember(scene.id);
-  const mover = app.lastTo != null ? app.game.board[app.lastTo] : null;
-  const whitePiece = mover && mover === mover.toUpperCase() ? mover : 'K';
-  const blackPiece = mover && mover === mover.toLowerCase() ? mover : 'k';
-  app.cut = startCut(scene, performance.now(), whitePiece, blackPiece);
-  app.lastCut = ply;
+function maybeDuel(anim: Anim): boolean {
+  const arrived = app.game.board[anim.to];
+  const moverSide = app.game.turn === 'w' ? 'b' : 'w';
+  const st = status(app.game);
+  const mate = st.kind === 'checkmate';
+  const check = mate || st.kind === 'check' || inCheck(app.game);
+  const promo = Boolean(anim.move.promotion);
+  const mover = promo ? (moverSide === 'w' ? 'P' : 'p') : (arrived ?? (moverSide === 'w' ? 'K' : 'k'));
+  const facts: MoveFacts = {
+    san: anim.san,
+    fromSq: sqName(anim.from),
+    toSq: sqName(anim.to),
+    mover,
+    defender: anim.defender,
+    become: promo && arrived ? arrived : null,
+    enPassant: Boolean(anim.move.enPassant),
+    castle: anim.move.castle ?? null,
+    check,
+    mate,
+  };
+  const brief = shouldPlayDuel({
+    frequency: settings.frequency,
+    ply: app.game.ucis.length,
+    lastPly: app.lastCut,
+    rng: app.rng,
+    facts,
+  });
+  if (!brief) return false;
+  app.duel = startDuel(brief, performance.now());
+  app.lastCut = app.game.ucis.length;
+  remember(brief.id);
   markUi();
   return true;
 }
@@ -262,7 +273,7 @@ function askCpu(): void {
 }
 
 function undo(): void {
-  if (app.mode === 'online' || app.fight || app.cut || app.anim) return;
+  if (app.mode === 'online' || app.duel || app.anim) return;
   thinkToken++;
   app.thinking = 0;
   const steps = app.mode === 'cpu' && app.game.turn !== app.human ? 1 : app.mode === 'cpu' ? 2 : 1;
@@ -420,25 +431,16 @@ function leave(): void {
   link = null;
   thinkToken++;
   app.thinking = 0;
-  app.fight = null;
-  app.cut = null;
+  app.duel = null;
   setScreen('title');
 }
 
 function skipOverlay(): void {
+  if (!app.duel) return;
   const playing = screen === 'play';
-  if (app.cut) {
-    app.cut = null;
-    if (playing) afterHit();
-    markUi();
-    return;
-  }
-  if (app.fight) {
-    app.fight = null;
-    score.sfx('ko');
-    if (playing) afterHit();
-    markUi();
-  }
+  app.duel = null;
+  if (playing) afterHit();
+  markUi();
 }
 
 function bind(root: ParentNode): void {
@@ -501,9 +503,9 @@ function bind(root: ParentNode): void {
   root.querySelectorAll<HTMLElement>('[data-scene]').forEach((el) => {
     el.addEventListener('click', () => {
       const id = el.dataset.scene ?? '';
-      const scene = cutsceneById(id);
-      if (!scene || !found.includes(id)) return;
-      app.cut = startCut(scene, performance.now());
+      const brief = galleryBrief(id);
+      if (!brief || !found.includes(id)) return;
+      app.duel = startDuel(brief, performance.now());
       markUi();
     });
   });
@@ -562,7 +564,7 @@ function arenaOptions(): string {
 }
 
 function renderUi(): void {
-  const overlay = app.fight ? 'fight' : app.cut ? 'cut' : app.promote ? 'promo' : '';
+  const overlay = app.duel ? 'duel' : app.promote ? 'promo' : '';
   const stamp = `${screen}|${overlay}|${app.result}|${app.note}|${app.room}|${app.log.length}|${found.length}|${app.thinking}|${app.banner}`;
   if (stamp === uiStamp) {
     const clocks = document.getElementById('clocks');
@@ -583,7 +585,7 @@ function fmt(ms: number): string {
 }
 
 function panel(): string {
-  if (app.cut || app.fight) return '';
+  if (app.duel) return '';
   if (screen === 'title') {
     return `<div class="menu panel">
       <h1 class="logo">ChessAnime</h1>
@@ -602,9 +604,9 @@ function panel(): string {
       <h2>How to play</h2>
       <p>Normal chess. Click a piece, then a highlighted square. Pawns promote with a choice. Castling, en passant, check, checkmate, stalemate, threefold, the 50-move rule, and insufficient material are all enforced.</p>
       <p><strong>CPU</strong> has five moods, from Lantern (daydreams) to Eclipse (thinks). <strong>Pass and play</strong> is one device. <strong>Online</strong> uses a room code or link: WebRTC if it can, a public MQTT relay if it cannot. No server of ours.</p>
-      <p>Captures play a weapon fight. Every few moves a comic cutscene may appear. Skip either. The gallery remembers what you have seen, on this browser.</p>
+      <p>A capture, check, castle, or promotion plays a short versus duel when the cutscene setting allows it. The scene names the pieces and the move, like WHITE PAWN takes BLACK QUEEN, exd5. Click, tap, or any key skips. The gallery remembers matchups on this browser.</p>
       <p>Music follows the board: captures darken the score, quiet stretches drift into elevator classical, a lone king gets a chill, a new queen gets a fanfare.</p>
-      <p>Keys: Esc skips a scene or leaves, U undoes in local and CPU games.</p>
+      <p>Keys: any key skips a duel, Esc leaves when nothing is playing, U undoes in local and CPU games.</p>
       <button data-go="title">Back</button>
     </div>`;
   }
@@ -620,19 +622,22 @@ function panel(): string {
         </select>
       </label>
       <label class="slider">Arena <select id="arena">${arenaOptions()}</select></label>
-      <p class="tiny">Reduce flashing starts off. Turn it on to drop screen shake, speed lines, flashes, hit-stop, and squash. Fights and cutscenes still move.</p>
+      <p class="tiny">Often is every other move, normal about every 3 or 4, rare about every 10, off never. Quiet moves wait so the next capture can play. Reduce flashing starts off. Turn it on to drop screen shake, speed lines, flashes, and impact frames. The duel still plays.</p>
       <button data-go="title">Back</button>
     </div>`;
   }
   if (screen === 'gallery') {
-    const ordered = [...CUTSCENES].sort((a, b) => Number(found.includes(b.id)) - Number(found.includes(a.id)));
-    const cards = ordered.map((s) => {
-      const known = found.includes(s.id);
-      return `<button class="card ${known ? '' : 'lock'}" data-scene="${esc(s.id)}">${known ? esc(s.title) : 'Undiscovered'}<small>${esc(s.rarity)}${known && s.humor ? ' · humor' : ''}</small></button>`;
+    const catalog = galleryCatalog();
+    const knownIds = new Set(catalog.map((row) => row.id));
+    const seen = found.filter((id) => knownIds.has(id));
+    const ordered = [...catalog].sort((a, b) => Number(found.includes(b.id)) - Number(found.includes(a.id)));
+    const cards = ordered.map((row) => {
+      const known = found.includes(row.id);
+      return `<button class="card ${known ? '' : 'lock'}" data-scene="${esc(row.id)}">${known ? esc(row.title) : 'Undiscovered'}<small>${esc(row.group)}</small></button>`;
     }).join('');
     return `<div class="menu panel" style="width:min(860px,calc(100% - 24px))">
       <h2>Gallery</h2>
-      <p class="tiny">${found.length} / ${CUTSCENES.length} discovered on this browser.</p>
+      <p class="tiny">${seen.length} / ${catalog.length} matchups discovered on this browser.</p>
       <div class="grid">${cards}</div>
       <button data-go="title">Back</button>
     </div>`;
@@ -710,6 +715,10 @@ function panel(): string {
 
 canvas.addEventListener('pointerdown', (ev) => {
   void score.unlock();
+  if (app.duel) {
+    skipOverlay();
+    return;
+  }
   if (screen !== 'play' || !myTurn()) return;
   const rect = canvas.getBoundingClientRect();
   const sq = squareAt(geom, ev.clientX - rect.left, ev.clientY - rect.top, boardFlip());
@@ -744,9 +753,14 @@ canvas.addEventListener('pointerdown', (ev) => {
 });
 
 window.addEventListener('keydown', (ev) => {
+  if (app.duel) {
+    if (ev.key === 'Shift' || ev.key === 'Control' || ev.key === 'Alt' || ev.key === 'Meta') return;
+    ev.preventDefault();
+    skipOverlay();
+    return;
+  }
   if (ev.key === 'Escape') {
-    if (app.cut || app.fight) skipOverlay();
-    else if (screen === 'play') leave();
+    if (screen === 'play') leave();
     else setScreen('title');
   }
   if ((ev.key === 'u' || ev.key === 'U') && screen === 'play') undo();
@@ -768,7 +782,7 @@ applyMusicFromStatus();
 function frame(now: number): void {
   const dt = Math.min(50, now - app.last);
   app.last = now;
-  if (screen === 'play' && app.timed && !app.fight && !app.cut && !app.anim && !app.result) {
+  if (screen === 'play' && app.timed && !app.duel && !app.anim && !app.result) {
     const side = app.game.turn;
     app.clock[side] = Math.max(0, app.clock[side] - dt);
     if (app.clock[side] === 0 && !app.result) {
@@ -784,19 +798,12 @@ function frame(now: number): void {
   const w = window.innerWidth;
   const h = window.innerHeight;
   ctx.clearRect(0, 0, w, h);
-  if (app.fight) {
-    const res = drawFight(ctx, w, h, app.fight, now, settings.reduce, settings.arena);
-    if (res.impacted) score.sfx('ko');
-    if (res.done) {
-      app.fight = null;
-      afterHit();
-      markUi();
-    }
-  } else if (app.cut) {
-    const res = drawCutscene(ctx, w, h, app.cut, now, settings.reduce, settings.arena);
+  if (app.duel) {
+    const res = drawDuel(ctx, w, h, app.duel, now, settings.reduce, settings.arena);
+    if (res.sfx) score.sfx(res.sfx);
     if (res.done) {
       const fromGallery = screen !== 'play';
-      app.cut = null;
+      app.duel = null;
       if (!fromGallery) afterHit();
       markUi();
     }
@@ -838,17 +845,33 @@ if (import.meta.env.PROD && 'serviceWorker' in navigator) {
 
 type Hook = {
   startCpu: () => void;
+  startLocal: () => void;
   screen: (name: Screen) => void;
   play: (ucis: string[]) => void;
+  load: (fen: string) => void;
+  tune: (opts: { frequency?: Frequency; lastCut?: number }) => void;
   cut: (id: string) => void;
   fight: () => void;
+  demo: (name: string, at?: number) => void;
+  square: (name: string) => { x: number; y: number } | null;
   settings: Settings;
   game: () => Game;
   artReady: () => Promise<boolean>;
 };
 
+function showDuel(name: string, at = 0): void {
+  if (screen !== 'play') startCpu();
+  thinkToken++;
+  app.thinking = 0;
+  app.anim = null;
+  const brief = demoBrief(name);
+  app.duel = startDuel(brief, performance.now() - at * 1000);
+  markUi();
+}
+
 const hook: Hook = {
   startCpu,
+  startLocal,
   screen: setScreen,
   play(ucis: string[]) {
     startCpu();
@@ -861,29 +884,47 @@ const hook: Hook = {
     applyMusicFromStatus();
     markUi();
   },
-  cut(id: string) {
-    const scene = cutsceneById(id) ?? CUTSCENES[0]!;
-    remember(scene.id);
-    if (screen !== 'play') startCpu();
-    app.fight = null;
+  load(fen: string) {
+    startCpu();
+    app.game = loadFen(fen);
+    app.log = [];
+    app.human = 'w';
+    thinkToken++;
+    app.thinking = 0;
     app.anim = null;
-    app.cut = startCut(scene, performance.now(), 'Q', 'q');
+    app.duel = null;
+    applyMusicFromStatus();
     markUi();
   },
+  tune(opts) {
+    if (opts.frequency) settings.frequency = opts.frequency;
+    if (opts.lastCut != null) app.lastCut = opts.lastCut;
+  },
+  cut() {
+    showDuel('castle', 0.4);
+  },
   fight() {
-    if (screen !== 'play') startCpu();
-    app.cut = null;
-    app.anim = null;
-    app.game = loadFen('4k3/8/8/8/8/8/8/3QK3 w - - 0 1');
-    app.fight = startFight('Q', 'q', () => 0.1, performance.now());
-    markUi();
+    showDuel('pawn-queen', 0.6);
+  },
+  demo: showDuel,
+  square(name: string) {
+    const sq = parseSq(name);
+    if (sq < 0) return null;
+    const g = layoutBoard(window.innerWidth, window.innerHeight);
+    const flip = boardFlip();
+    const file = sq & 7;
+    const rank = sq >> 3;
+    const sx = flip ? 7 - file : file;
+    const sy = flip ? rank : 7 - rank;
+    return { x: g.x + (sx + 0.5) * g.cell, y: g.y + (sy + 0.5) * g.cell };
   },
   settings,
   game: () => app.game,
-  artReady: whenArtReady,
+  artReady: () => Promise.all([whenArtReady(), whenFightersReady()]).then(() => true),
 };
 
 (window as unknown as { __CA: Hook }).__CA = hook;
 
 requestAnimationFrame(frame);
 void loadArtPack();
+void loadFighters();

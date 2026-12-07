@@ -144,7 +144,7 @@ function drawFrame(ctx: CanvasRenderingContext2D, geom: BoardGeom, arena: ArenaI
 function drawSquares(ctx: CanvasRenderingContext2D, opts: DrawOpts): void {
   const { geom, game, flip, selected, legal, lastFrom, lastTo, reduce, time } = opts;
   const light = opts.arena === 'dojo' ? '#f6e2c8' : '#f3d7b4';
-  const dark = opts.arena === 'bamboo' ? '#2f6a48' : opts.arena === 'abyss' ? '#2a2860' : '#7a3d58';
+  const dark = opts.arena === 'bamboo' ? '#5ea878' : opts.arena === 'abyss' ? '#7a6898' : '#c48b72';
   ctx.font = `${Math.max(10, geom.cell * 0.16)}px ui-monospace, monospace`;
   ctx.textBaseline = 'top';
   for (let sq = 0; sq < 64; sq++) {
@@ -203,6 +203,59 @@ function paintSquareMarks(ctx: CanvasRenderingContext2D, opts: DrawOpts): void {
   }
 }
 
+const rimCache = new Map<string, HTMLCanvasElement>();
+
+/** Two-pixel outline so black pieces separate from dark squares and white pieces from light ones. */
+function outlinedPiece(piece: string, image: HTMLImageElement): HTMLCanvasElement {
+  const cached = rimCache.get(piece);
+  if (cached) return cached;
+  const black = piece === piece.toLowerCase();
+  const rim = black ? [255, 224, 168] : [42, 22, 12];
+  const pad = 2;
+  const sw = image.naturalWidth || image.width;
+  const sh = image.naturalHeight || image.height;
+  const canvas = document.createElement('canvas');
+  canvas.width = sw + pad * 2;
+  canvas.height = sh + pad * 2;
+  const ictx = canvas.getContext('2d', { willReadFrequently: true });
+  if (!ictx) return canvas;
+  ictx.imageSmoothingEnabled = false;
+  ictx.drawImage(image, pad, pad);
+  const pixels = ictx.getImageData(0, 0, canvas.width, canvas.height);
+  const src = new Uint8ClampedArray(pixels.data);
+  const w = canvas.width;
+  const h = canvas.height;
+  const at = (x: number, y: number) => (y * w + x) * 4;
+  for (let y = 0; y < h; y++) {
+    for (let x = 0; x < w; x++) {
+      const i = at(x, y);
+      if ((src[i + 3] ?? 0) > 40) continue;
+      let edge = false;
+      for (let oy = -pad; oy <= pad && !edge; oy++) {
+        for (let ox = -pad; ox <= pad; ox++) {
+          if (ox === 0 && oy === 0) continue;
+          if (Math.max(Math.abs(ox), Math.abs(oy)) > pad) continue;
+          const nx = x + ox;
+          const ny = y + oy;
+          if (nx < 0 || ny < 0 || nx >= w || ny >= h) continue;
+          if ((src[at(nx, ny) + 3] ?? 0) > 80) {
+            edge = true;
+            break;
+          }
+        }
+      }
+      if (!edge) continue;
+      pixels.data[i] = rim[0]!;
+      pixels.data[i + 1] = rim[1]!;
+      pixels.data[i + 2] = rim[2]!;
+      pixels.data[i + 3] = 255;
+    }
+  }
+  ictx.putImageData(pixels, 0, 0);
+  rimCache.set(piece, canvas);
+  return canvas;
+}
+
 function drawPieces(ctx: CanvasRenderingContext2D, opts: DrawOpts): void {
   const { geom, game, flip, time, reduce, anim, hide } = opts;
   const scale = Math.max(1, Math.floor(geom.cell / 34));
@@ -247,7 +300,8 @@ function drawPieces(ctx: CanvasRenderingContext2D, opts: DrawOpts): void {
     ctx.imageSmoothingEnabled = false;
     if (tile) {
       const size = Math.round(geom.cell * 0.92);
-      ctx.drawImage(tile, Math.round(item.x - size / 2), Math.round(item.y - size + 2), size, size);
+      const sprite = outlinedPiece(item.piece, tile);
+      ctx.drawImage(sprite, Math.round(item.x - size / 2), Math.round(item.y - size + 2), size, size);
     } else {
       if (item.pose.squash) {
         ctx.translate(item.x, item.y);
